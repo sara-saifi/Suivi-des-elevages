@@ -11,11 +11,14 @@ return new class extends Migration
         Schema::create('traitements', function (Blueprint $table) {
             $table->id();
             $table->foreignId('animal_id')->constrained()->cascadeOnDelete();
-            $table->string('type');
-            $table->string('medicament')->nullable();
+            $table->enum('type', ['vaccination', 'soin', 'vermifuge', 'autre']);
+            $table->string('produit');
+            $table->string('dose')->nullable();
             $table->date('date_traitement');
+            $table->date('prochaine_date')->nullable();
             $table->string('veterinaire')->nullable();
-            $table->text('remarques')->nullable();
+            $table->decimal('cout', 10, 2)->nullable();
+            $table->text('observations')->nullable();
             $table->timestamps();
         });
     }

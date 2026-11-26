@@ -11,12 +11,15 @@ return new class extends Migration
         Schema::create('animals', function (Blueprint $table) {
             $table->id();
             $table->foreignId('elevage_id')->constrained()->cascadeOnDelete();
-            $table->string('identifiant');
+            $table->string('numero_identification')->unique();
+            $table->string('nom')->nullable();
             $table->string('espece');
             $table->string('race')->nullable();
             $table->enum('sexe', ['male', 'femelle']);
             $table->date('date_naissance')->nullable();
-            $table->string('statut')->default('actif');
+            $table->decimal('poids', 8, 2)->nullable();
+            $table->enum('etat_sante', ['sain', 'malade', 'en_traitement'])->default('sain');
+            $table->enum('statut', ['actif', 'vendu', 'mort'])->default('actif');
             $table->timestamps();
         });
     }

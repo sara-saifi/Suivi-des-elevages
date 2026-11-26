@@ -14,7 +14,8 @@ return new class extends Migration
             $table->string('nom');
             $table->string('type');
             $table->string('localisation')->nullable();
-            $table->date('date_creation')->nullable();
+            $table->unsignedInteger('capacite')->nullable();
+            $table->text('description')->nullable();
             $table->timestamps();
         });
     }

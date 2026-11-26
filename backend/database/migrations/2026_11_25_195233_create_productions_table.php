@@ -10,11 +10,13 @@ return new class extends Migration
     {
         Schema::create('productions', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('animal_id')->constrained()->cascadeOnDelete();
-            $table->string('type');
-            $table->decimal('quantite', 8, 2);
+            $table->foreignId('elevage_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('animal_id')->nullable()->constrained()->nullOnDelete();
+            $table->enum('type', ['lait', 'oeufs', 'laine', 'viande', 'autre']);
+            $table->decimal('quantite', 10, 2);
             $table->string('unite');
             $table->date('date_production');
+            $table->text('observations')->nullable();
             $table->timestamps();
         });
     }
