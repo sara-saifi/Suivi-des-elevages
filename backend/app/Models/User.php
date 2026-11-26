@@ -12,6 +12,7 @@ class User extends Authenticatable
 {
     use HasApiTokens, HasFactory, Notifiable;
 
+    // 'role' n'est pas ici : personne ne peut s'inscrire en admin
     protected $fillable = [
         'name',
         'email',
@@ -34,5 +35,10 @@ class User extends Authenticatable
     public function elevages(): HasMany
     {
         return $this->hasMany(Elevage::class);
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->role === 'admin';
     }
 }
