@@ -4,61 +4,67 @@ namespace App\Http\Controllers;
 
 use App\Models\Elevage;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class ElevageController extends Controller
 {
+    // Règles de validation (ajout et modification)
+    private function regles(Request $request): array
+    {
+        $req = $this->obligatoire($request);
+
+        return [
+            'nom' => [$req, 'string', 'max:255'],
+            'type' => [$req, Rule::in(Elevage::TYPES)],
+            'localisation' => ['nullable', 'string', 'max:255'],
+            'capacite' => ['nullable', 'integer', 'min:1'],
+            'description' => ['nullable', 'string', 'max:2000'],
+        ];
+    }
+
+    /** GET /api/elevages?type=&search= */
     public function index(Request $request)
     {
-        $query = Elevage::with('user:id,name')->withCount('animals');
-
-        if (! $request->user()->isAdmin()) {
-            $query->where('user_id', $request->user()->id);
-        }
-
-        return $query->latest()->get();
+        return Elevage::visiblesPar($request->user())
+            ->with('user:id,name')
+            ->withCount('animals')
+            ->when($request->filled('type'), fn ($q) => $q->where('type', $request->type))
+            ->when($request->filled('search'), fn ($q) => $q->where('nom', 'like', '%'.$request->search.'%'))
+            ->latest()
+            ->paginate($this->parPage($request));
     }
 
+    /** POST /api/elevages */
     public function store(Request $request)
     {
-        $data = $request->validate([
-            'nom' => 'required|string|max:255',
-            'type' => 'required|string|max:100',
-            'localisation' => 'nullable|string|max:255',
-            'date_creation' => 'nullable|date',
-        ]);
+        $data = $request->validate($this->regles($request));
+        $elevage = $request->user()->elevages()->create($data);
 
-        $data['user_id'] = $request->user()->id;
-
-        return response()->json(Elevage::create($data), 201);
+        return response()->json($elevage, 201);
     }
 
+    /** GET /api/elevages/{id} */
     public function show(Request $request, Elevage $elevage)
     {
-        $this->verifierElevage($request, $elevage->id);
+        $this->autoriser($request, $elevage->user_id);
 
-        return $elevage->load('animals');
+        return $elevage->load('user:id,name')->loadCount('animals');
     }
 
+    /** PUT /api/elevages/{id} */
     public function update(Request $request, Elevage $elevage)
     {
-        $this->verifierElevage($request, $elevage->id);
-
-        $data = $request->validate([
-            'nom' => 'required|string|max:255',
-            'type' => 'required|string|max:100',
-            'localisation' => 'nullable|string|max:255',
-            'date_creation' => 'nullable|date',
-        ]);
-
+        $this->autoriser($request, $elevage->user_id);
+        $data = $request->validate($this->regles($request));
         $elevage->update($data);
 
         return $elevage;
     }
 
+    /** DELETE /api/elevages/{id} */
     public function destroy(Request $request, Elevage $elevage)
     {
-        $this->verifierElevage($request, $elevage->id);
-
+        $this->autoriser($request, $elevage->user_id);
         $elevage->delete();
 
         return response()->json(['message' => 'Élevage supprimé.']);

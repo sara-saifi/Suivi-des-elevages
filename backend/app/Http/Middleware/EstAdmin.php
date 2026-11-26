@@ -11,7 +11,7 @@ class EstAdmin
     public function handle(Request $request, Closure $next): Response
     {
         if (! $request->user() || ! $request->user()->isAdmin()) {
-            return response()->json(['message' => "Accès réservé à l'administrateur."], 403);
+            return response()->json(['message' => 'Accès réservé aux administrateurs.'], 403);
         }
 
         return $next($request);

@@ -2,29 +2,37 @@
 
 use App\Http\Controllers\Admin\AdminStatsController;
 use App\Http\Controllers\Admin\AdminUserController;
+use App\Http\Controllers\AlimentationController;
 use App\Http\Controllers\AnimalController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ElevageController;
 use App\Http\Controllers\ProductionController;
+use App\Http\Controllers\ReproductionController;
 use App\Http\Controllers\TraitementController;
 use Illuminate\Support\Facades\Route;
 
-// Routes publiques
+// ---------- Routes publiques ----------
 Route::post('/register', [AuthController::class, 'register']);
-Route::post('/login', [AuthController::class, 'login']);
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
 
-// Routes pour tout utilisateur connecté (éleveur ou admin)
+// ---------- Utilisateur connecté ----------
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/me', [AuthController::class, 'me']);
+    Route::put('/me', [AuthController::class, 'updateProfil']);
+
+    Route::get('/dashboard', DashboardController::class);
 
     Route::apiResource('elevages', ElevageController::class);
     Route::apiResource('animals', AnimalController::class);
     Route::apiResource('traitements', TraitementController::class);
+    Route::apiResource('alimentations', AlimentationController::class);
+    Route::apiResource('reproductions', ReproductionController::class);
     Route::apiResource('productions', ProductionController::class);
 
-    // Routes réservées à l'admin
-    Route::prefix('admin')->middleware('admin')->group(function () {
+    // ---------- Administrateur ----------
+    Route::middleware('admin')->prefix('admin')->group(function () {
         Route::get('/stats', [AdminStatsController::class, 'index']);
         Route::apiResource('users', AdminUserController::class)->only(['index', 'update', 'destroy']);
     });
