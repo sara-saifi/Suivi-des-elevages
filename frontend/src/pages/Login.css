@@ -1,264 +1,367 @@
-/* ===== Mise en page générale ===== */
+/* =========================================================
+   Page de connexion AgriTrack (copie du modèle)
+   - Tout commence par ".login" : aucun autre CSS ne peut le casser
+   - clamp(min, idéal, max) : la taille s'adapte à l'écran
+   ========================================================= */
+
 .login {
   position: relative;
-  min-height: 100vh;
+  height: 100vh;
+  min-height: 580px;
   display: grid;
   grid-template-columns: 1.15fr 1fr;
   overflow: hidden;
-  background: #eaf5e4;
+  /* ciel bleu en haut (visible au-dessus de la photo) */
+  background: linear-gradient(180deg, #9fd2f2 0%, #cde8fa 30%, #e8f5ec 100%);
   font-family: 'Inter', system-ui, sans-serif;
+  color: #12261a;
+}
+.login *,
+.login *::before,
+.login *::after {
+  box-sizing: border-box;
 }
 
-/* La photo couvre la partie gauche */
-.login-photo {
+/* ----- Photo : descendue pour laisser le ciel au logo ----- */
+.login .login-photo {
   position: absolute;
-  top: 0;
+  top: clamp(40px, 13vh, 120px);
   left: 0;
-  width: 62%;
+  width: 66%;
   height: 100%;
   object-fit: cover;
-  object-position: 25% center;
+  object-position: 25% 0;
+  /* le haut de la photo se fond dans le ciel */
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 16%);
+          mask-image: linear-gradient(to bottom, transparent 0, #000 16%);
 }
 
-/* La grande vague verte à droite */
-.login-vague {
+/* ----- Vague verte ----- */
+.login .login-vague {
   position: absolute;
   top: 0;
   right: 0;
-  width: 50%;
+  width: 62%;
   height: 100%;
 }
-
-/* Lumière douce en bas à droite */
+/* brume blanche en bas à droite */
 .login::after {
   content: '';
   position: absolute;
-  right: -10%;
-  bottom: -20%;
-  width: 60%;
-  height: 50%;
+  right: -8%;
+  bottom: -18%;
+  width: 55%;
+  height: 45%;
   background: radial-gradient(closest-side, rgba(255, 255, 255, 0.75), transparent);
   pointer-events: none;
 }
 
-/* ===== Partie gauche ===== */
-.login-gauche {
+/* ----- Partie gauche ----- */
+.login .login-gauche {
   position: relative;
   z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
-  padding: 48px 32px 40px;
+  padding: clamp(10px, 2.5vh, 30px) 24px clamp(14px, 3.5vh, 36px);
 }
-.login-marque {
+
+/* Logo directement dans le ciel (sans cadre) */
+.login .login-marque {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  padding: 10px 30px 0;
+}
+/* halo blanc très doux derrière le texte pour la lisibilité */
+.login .login-marque::before {
+  content: '';
+  position: absolute;
+  inset: -10% -18%;
+  z-index: -1;
   background: radial-gradient(closest-side, rgba(255, 255, 255, 0.55), transparent);
 }
-.login-nom {
-  margin: 4px 0 6px;
+.login .login-marque > svg:first-child {
+  width: clamp(54px, 11vh, 96px);
+  height: clamp(54px, 11vh, 96px);
+}
+.login .login-nom {
+  margin: -2px 0 2px;
   font-family: 'Poppins', sans-serif;
-  font-size: 72px;
+  font-size: clamp(38px, 8.6vh, 72px);
   font-weight: 800;
   line-height: 1;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
 }
-.login-nom .vert { color: #2e9e3a; }
-.login-nom .fonce { color: #0e4f2a; }
-.login-slogan {
+.login .login-nom .vert { color: #2e9e3a; }
+.login .login-nom .fonce { color: #0e4f2a; }
+.login .login-slogan {
   margin: 0;
-  font-size: 26px;
-  line-height: 1.3;
+  font-size: clamp(16px, 3.4vh, 26px);
+  line-height: 1.25;
   font-weight: 500;
-  color: #12261a;
+  color: #16281d;
+  text-shadow: 0 0 12px rgba(255, 255, 255, 0.9);
 }
-.login-trait { width: 230px; height: 16px; margin-top: 10px; }
+.login .login-trait {
+  width: clamp(150px, 16vw, 230px);
+  height: 14px;
+  margin-top: 4px;
+}
 
-/* Les 4 tuiles */
-.login-tuiles {
+/* ----- Les 4 tuiles ----- */
+.login .login-tuiles {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
-  flex-wrap: wrap;
   justify-content: center;
-  gap: 16px;
+  gap: clamp(10px, 1.2vw, 18px);
 }
-.login-tuile {
-  width: 132px;
-  min-height: 116px;
-  padding: 14px 10px;
-  box-sizing: border-box;
+.login .login-tuile {
+  width: clamp(96px, 9.4vw, 136px);
+  height: clamp(84px, 15.5vh, 122px);
+  padding: 8px 6px;
   border-radius: 18px;
-  background: rgba(255, 255, 255, 0.78);
-  border: 1px solid rgba(255, 255, 255, 0.9);
+  background: linear-gradient(160deg, rgba(236, 248, 228, 0.88), rgba(214, 238, 200, 0.78));
+  border: 1.5px solid rgba(255, 255, 255, 0.9);
   backdrop-filter: blur(8px);
-  box-shadow: 0 10px 24px rgba(14, 79, 42, 0.15);
+  box-shadow: 0 10px 24px rgba(14, 79, 42, 0.2);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: clamp(4px, 1vh, 10px);
   text-align: center;
-  font-size: 15px;
-  font-weight: 500;
-  line-height: 1.2;
-  color: #12261a;
 }
-.login-tuile-icone { color: #1e7a32; display: flex; }
+.login .login-tuile-icone {
+  display: flex;
+  color: #1f8a33;
+}
+.login .login-tuile-icone svg {
+  width: clamp(26px, 5.2vh, 42px);
+  height: clamp(26px, 5.2vh, 42px);
+}
+.login .login-tuile-texte {
+  font-size: clamp(11.5px, 2.1vh, 16px);
+  font-weight: 500;
+  line-height: 1.15;
+  color: #16281d;
+}
 
-/* ===== Partie droite : la carte ===== */
-.login-droite {
+/* ----- Partie droite ----- */
+.login .login-droite {
   position: relative;
   z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 40px 48px;
+  padding: clamp(14px, 3vh, 40px) clamp(20px, 3.5vw, 60px);
 }
-.login-carte {
+
+/* ----- Carte en verre ----- */
+.login .login-carte {
   position: relative;
   width: 100%;
-  max-width: 560px;
-  box-sizing: border-box;
-  padding: 56px 56px 40px;
-  border-radius: 36px;
-  background: rgba(255, 255, 255, 0.94);
-  border: 1px solid rgba(255, 255, 255, 0.9);
-  backdrop-filter: blur(12px);
-  box-shadow: 0 30px 70px rgba(10, 60, 25, 0.28);
+  max-width: 480px;
+  margin: 0;
+  padding: clamp(24px, 6vh, 64px) clamp(24px, 3.4vw, 52px) clamp(18px, 4vh, 40px);
+  border-radius: 32px;
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.97), rgba(243, 249, 243, 0.92));
+  border: 1.5px solid rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 28px 60px rgba(8, 55, 22, 0.3);
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: clamp(10px, 2.2vh, 20px);
 }
-.login-feuilles {
+.login .login-feuilles {
   position: absolute;
   top: -22px;
   right: -14px;
-  width: 120px;
-  height: 100px;
+  width: clamp(70px, 7vw, 110px);
+  height: auto;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.15));
 }
-.login-carte h2 {
+.login .login-carte h2 {
   margin: 0;
   text-align: center;
   font-family: 'Poppins', sans-serif;
-  font-size: 52px;
+  font-size: clamp(28px, 6.4vh, 50px);
   font-weight: 700;
-  color: #0e2a19;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  color: #0b2416;
 }
-.login-sous-titre {
-  margin: -8px 0 14px;
+.login .login-sous-titre {
+  margin: -6px 0 clamp(6px, 2vh, 18px);
   text-align: center;
-  font-size: 20px;
-  color: #23352a;
+  font-size: clamp(14px, 2.6vh, 20px);
+  color: #1f3427;
 }
-.login-erreur {
-  padding: 12px 16px;
-  border-radius: 12px;
+.login .login-erreur {
+  padding: 10px 14px;
+  border-radius: 10px;
   background: #fdecea;
   color: #b42318;
-  font-size: 14px;
+  font-size: 13.5px;
 }
 
-/* ===== Champs ===== */
-.champ {
+/* ----- Champs ----- */
+.login .champ {
   display: flex;
+  flex-direction: row;
   align-items: center;
   gap: 14px;
-  min-height: 60px;
-  padding: 0 10px 0 18px;
-  border: 1.5px solid #dbe3dc;
+  width: 100%;
+  min-height: clamp(44px, 8vh, 60px);
+  margin: 0;
+  padding: 0 8px 0 18px;
+  border: 1.5px solid #d3dbd4;
   border-radius: 14px;
   background: #ffffff;
-  color: #12261a;
+  color: #1f3427;
+  font-weight: 400;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.03);
 }
-.champ:focus-within {
+.login .champ:focus-within {
   border-color: #2e9e3a;
-  box-shadow: 0 0 0 4px rgba(46, 158, 58, 0.15);
+  box-shadow: 0 0 0 3px rgba(46, 158, 58, 0.15);
 }
-.champ input {
-  flex-grow: 1;
-  min-height: 56px;
+.login .champ > svg { flex-shrink: 0; }
+.login .champ input {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  margin: 0;
+  padding: 0;
   border: 0;
+  border-radius: 0;
   outline: none;
+  box-shadow: none;
   background: transparent;
-  font-size: 18px;
+  font-size: clamp(15px, 2.6vh, 18px);
   color: #12261a;
 }
-.champ input::placeholder { color: #6b7a70; }
-.champ-oeil {
-  width: 44px;
-  height: 44px;
+.login .champ input::placeholder { color: #6f7d74; }
+.login .champ-oeil {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  padding: 0;
   border: 0;
   border-radius: 10px;
   background: transparent;
-  color: #12261a;
+  color: #1f3427;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
 }
-.champ-oeil:hover { background: #f0f5f0; }
+.login .champ-oeil:hover { background: #f0f5f0; }
 
-/* Texte réservé aux lecteurs d'écran */
-.sr-only {
+.login .sr-only {
   position: absolute;
   width: 1px;
   height: 1px;
   overflow: hidden;
   clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
-.login-options {
+/* ----- Options ----- */
+.login .login-options {
   display: flex;
+  flex-direction: row;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 10px;
-  font-size: 16px;
+  gap: 8px;
 }
-.login-options a { color: #1e7a32; font-weight: 600; }
-.case { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; color: #12261a; }
-.case input { width: 22px; height: 22px; accent-color: #2e9e3a; }
+.login .login-options a {
+  color: #1a7a2e;
+  font-size: clamp(13px, 2.3vh, 16px);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.login .case {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  margin: 0;
+  font-size: clamp(13px, 2.3vh, 16px);
+  font-weight: 400;
+  color: #16281d;
+  cursor: pointer;
+}
+.login .case input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: #2e9e3a;
+}
 
-/* ===== Bouton ===== */
-.btn-connexion {
+/* ----- Bouton ----- */
+.login .btn-connexion {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 14px;
-  min-height: 64px;
+  gap: 12px;
+  width: 100%;
+  min-height: clamp(46px, 8.4vh, 64px);
+  margin: clamp(4px, 1.4vh, 14px) 0 0;
   border: 0;
-  border-radius: 16px;
-  background: linear-gradient(90deg, #34a83f, #0e5a2a);
+  border-radius: 18px;
+  background: linear-gradient(90deg, #36a940 0%, #1f8a33 45%, #0b5226 100%);
   color: #ffffff;
-  font-size: 22px;
-  font-weight: 600;
+  font-size: clamp(16px, 3vh, 22px);
+  font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 12px 26px rgba(14, 90, 42, 0.35);
+  box-shadow: 0 12px 24px rgba(14, 90, 42, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.25);
   transition: transform 0.15s, box-shadow 0.15s;
 }
-.btn-connexion:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 16px 30px rgba(14, 90, 42, 0.42); }
-.btn-connexion:disabled { opacity: 0.65; cursor: not-allowed; }
+.login .btn-connexion:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 16px 28px rgba(14, 90, 42, 0.4);
+}
+.login .btn-connexion:disabled { opacity: 0.65; cursor: not-allowed; }
 
-.login-separateur { border: 0; border-top: 1px solid #e3e8e3; margin: 6px 0 0; }
-.login-bas { margin: 0; text-align: center; font-size: 16px; color: #23352a; }
-.login-bas a { color: #1e7a32; font-weight: 600; margin-left: 6px; }
+/* ----- Bas de carte ----- */
+.login .login-separateur {
+  border: 0;
+  border-top: 1.5px solid #dfe5df;
+  margin: clamp(4px, 1.4vh, 14px) 0 0;
+}
+.login .login-bas {
+  margin: 0;
+  text-align: center;
+  font-size: clamp(13px, 2.3vh, 16px);
+  color: #16281d;
+}
+.login .login-bas a {
+  margin-left: 8px;
+  color: #1a7a2e;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 
-/* ===== Tablette et téléphone ===== */
-@media (max-width: 1000px) {
-  .login { grid-template-columns: 1fr; }
-  .login-photo { position: relative; width: 100%; height: 360px; grid-row: 1; }
-  .login-vague { display: none; }
-  .login-gauche { grid-row: 1; padding-top: 24px; }
-  .login-nom { font-size: 52px; }
-  .login-slogan { font-size: 20px; }
-  .login-tuiles { display: none; }
-  .login-droite { padding: 24px 16px 40px; background: linear-gradient(160deg, #2e9e3a, #0e5a2a); }
-  .login-carte { padding: 40px 24px 28px; }
-  .login-carte h2 { font-size: 40px; }
+/* ----- Tablette et téléphone ----- */
+@media (max-width: 900px) {
+  .login { height: auto; min-height: 100vh; grid-template-columns: 1fr; }
+  .login .login-photo { top: 0; width: 100%; height: 340px; -webkit-mask-image: none; mask-image: none; }
+  .login .login-vague { display: none; }
+  .login .login-gauche { min-height: 340px; justify-content: flex-start; }
+  .login .login-tuiles { display: none; }
+  .login .login-droite {
+    padding: 24px 14px 36px;
+    background: linear-gradient(160deg, #2e9e3a, #0b5226);
+  }
 }
