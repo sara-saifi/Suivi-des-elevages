@@ -1,0 +1,264 @@
+/* ===== Mise en page générale ===== */
+.login {
+  position: relative;
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  overflow: hidden;
+  background: #eaf5e4;
+  font-family: 'Inter', system-ui, sans-serif;
+}
+
+/* La photo couvre la partie gauche */
+.login-photo {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 62%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 25% center;
+}
+
+/* La grande vague verte à droite */
+.login-vague {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 50%;
+  height: 100%;
+}
+
+/* Lumière douce en bas à droite */
+.login::after {
+  content: '';
+  position: absolute;
+  right: -10%;
+  bottom: -20%;
+  width: 60%;
+  height: 50%;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.75), transparent);
+  pointer-events: none;
+}
+
+/* ===== Partie gauche ===== */
+.login-gauche {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 48px 32px 40px;
+}
+.login-marque {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 10px 30px 0;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.55), transparent);
+}
+.login-nom {
+  margin: 4px 0 6px;
+  font-family: 'Poppins', sans-serif;
+  font-size: 72px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.login-nom .vert { color: #2e9e3a; }
+.login-nom .fonce { color: #0e4f2a; }
+.login-slogan {
+  margin: 0;
+  font-size: 26px;
+  line-height: 1.3;
+  font-weight: 500;
+  color: #12261a;
+}
+.login-trait { width: 230px; height: 16px; margin-top: 10px; }
+
+/* Les 4 tuiles */
+.login-tuiles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
+}
+.login-tuile {
+  width: 132px;
+  min-height: 116px;
+  padding: 14px 10px;
+  box-sizing: border-box;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 10px 24px rgba(14, 79, 42, 0.15);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: #12261a;
+}
+.login-tuile-icone { color: #1e7a32; display: flex; }
+
+/* ===== Partie droite : la carte ===== */
+.login-droite {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 48px;
+}
+.login-carte {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  box-sizing: border-box;
+  padding: 56px 56px 40px;
+  border-radius: 36px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 30px 70px rgba(10, 60, 25, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.login-feuilles {
+  position: absolute;
+  top: -22px;
+  right: -14px;
+  width: 120px;
+  height: 100px;
+}
+.login-carte h2 {
+  margin: 0;
+  text-align: center;
+  font-family: 'Poppins', sans-serif;
+  font-size: 52px;
+  font-weight: 700;
+  color: #0e2a19;
+}
+.login-sous-titre {
+  margin: -8px 0 14px;
+  text-align: center;
+  font-size: 20px;
+  color: #23352a;
+}
+.login-erreur {
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #fdecea;
+  color: #b42318;
+  font-size: 14px;
+}
+
+/* ===== Champs ===== */
+.champ {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 60px;
+  padding: 0 10px 0 18px;
+  border: 1.5px solid #dbe3dc;
+  border-radius: 14px;
+  background: #ffffff;
+  color: #12261a;
+}
+.champ:focus-within {
+  border-color: #2e9e3a;
+  box-shadow: 0 0 0 4px rgba(46, 158, 58, 0.15);
+}
+.champ input {
+  flex-grow: 1;
+  min-height: 56px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-size: 18px;
+  color: #12261a;
+}
+.champ input::placeholder { color: #6b7a70; }
+.champ-oeil {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #12261a;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.champ-oeil:hover { background: #f0f5f0; }
+
+/* Texte réservé aux lecteurs d'écran */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.login-options {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+}
+.login-options a { color: #1e7a32; font-weight: 600; }
+.case { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; color: #12261a; }
+.case input { width: 22px; height: 22px; accent-color: #2e9e3a; }
+
+/* ===== Bouton ===== */
+.btn-connexion {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 64px;
+  border: 0;
+  border-radius: 16px;
+  background: linear-gradient(90deg, #34a83f, #0e5a2a);
+  color: #ffffff;
+  font-size: 22px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 12px 26px rgba(14, 90, 42, 0.35);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.btn-connexion:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 16px 30px rgba(14, 90, 42, 0.42); }
+.btn-connexion:disabled { opacity: 0.65; cursor: not-allowed; }
+
+.login-separateur { border: 0; border-top: 1px solid #e3e8e3; margin: 6px 0 0; }
+.login-bas { margin: 0; text-align: center; font-size: 16px; color: #23352a; }
+.login-bas a { color: #1e7a32; font-weight: 600; margin-left: 6px; }
+
+/* ===== Tablette et téléphone ===== */
+@media (max-width: 1000px) {
+  .login { grid-template-columns: 1fr; }
+  .login-photo { position: relative; width: 100%; height: 360px; grid-row: 1; }
+  .login-vague { display: none; }
+  .login-gauche { grid-row: 1; padding-top: 24px; }
+  .login-nom { font-size: 52px; }
+  .login-slogan { font-size: 20px; }
+  .login-tuiles { display: none; }
+  .login-droite { padding: 24px 16px 40px; background: linear-gradient(160deg, #2e9e3a, #0e5a2a); }
+  .login-carte { padding: 40px 24px 28px; }
+  .login-carte h2 { font-size: 40px; }
+}
