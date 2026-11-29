@@ -1,13 +1,23 @@
-import { Navigate, Outlet } from 'react-router-dom'
+import { Navigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 
-// Bloque l'accès si l'utilisateur n'est pas connecté (ou pas admin si adminOnly)
-export default function ProtectedRoute({ adminOnly = false }) {
+export default function ProtectedRoute({ children, adminOnly = false }) {
   const { user, chargement } = useAuth()
 
-  if (chargement) return <p className="chargement">Chargement...</p>
+  // On attend la réponse de /me
+  if (chargement) {
+    return (
+      <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', color: '#0e4f2a' }}>
+        Chargement…
+      </div>
+    )
+  }
+
+  // Pas connecté -> page de connexion
   if (!user) return <Navigate to="/login" replace />
+
+  // Page réservée à l'admin
   if (adminOnly && user.role !== 'admin') return <Navigate to="/" replace />
 
-  return <Outlet />
+  return children
 }

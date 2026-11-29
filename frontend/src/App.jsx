@@ -1,10 +1,16 @@
-import { Navigate, Route, Routes } from 'react-router-dom'
-import ProtectedRoute from './components/ProtectedRoute'
-import Layout from './components/Layout'
-import EnConstruction from './components/EnConstruction'
+import { Routes, Route, Navigate } from 'react-router-dom'
 import Login from './pages/Login'
 import Register from './pages/Register'
 import Dashboard from './pages/Dashboard'
+import Elevages from './pages/Elevages'
+import Animaux from './pages/Animaux'
+import Traitements from './pages/Traitements'
+import Alimentations from './pages/Alimentations'
+import Reproductions from './pages/Reproductions'
+import Productions from './pages/Productions'
+import Admin from './pages/Admin'
+import Layout from './components/Layout'
+import ProtectedRoute from './components/ProtectedRoute'
 
 export default function App() {
   return (
@@ -13,25 +19,32 @@ export default function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
 
-      {/* Pages réservées aux utilisateurs connectés */}
-      <Route element={<ProtectedRoute />}>
-        <Route path="/" element={<Layout />}>
-          <Route index element={<Dashboard />} />
-          <Route path="elevages" element={<EnConstruction titre="Élevages" />} />
-          <Route path="animaux" element={<EnConstruction titre="Animaux" />} />
-          <Route path="traitements" element={<EnConstruction titre="Santé animale" />} />
-          <Route path="alimentations" element={<EnConstruction titre="Alimentation" />} />
-          <Route path="reproductions" element={<EnConstruction titre="Reproduction" />} />
-          <Route path="productions" element={<EnConstruction titre="Production" />} />
-
-          {/* Pages réservées à l'admin */}
-          <Route element={<ProtectedRoute adminOnly />}>
-            <Route path="admin" element={<EnConstruction titre="Administration" />} />
-          </Route>
-        </Route>
+      {/* Pages protégées */}
+      <Route
+        path="/"
+        element={
+          <ProtectedRoute>
+            <Layout />
+          </ProtectedRoute>
+        }
+      >
+        <Route index element={<Dashboard />} />
+        <Route path="elevages" element={<Elevages />} />
+        <Route path="animaux" element={<Animaux />} />
+        <Route path="traitements" element={<Traitements />} />
+        <Route path="alimentations" element={<Alimentations />} />
+        <Route path="reproductions" element={<Reproductions />} />
+        <Route path="productions" element={<Productions />} />
+        <Route
+          path="admin"
+          element={
+            <ProtectedRoute adminOnly>
+              <Admin />
+            </ProtectedRoute>
+          }
+        />
       </Route>
 
-      {/* Adresse inconnue -> accueil */}
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )

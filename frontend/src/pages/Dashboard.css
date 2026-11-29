@@ -1,0 +1,256 @@
+/* =========================================================
+   Tableau de bord AgriTrack (tout commence par .tdb)
+   ========================================================= */
+
+.tdb {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  color: #12261a;
+}
+.tdb * { box-sizing: border-box; }
+
+/* ----- Bannière ----- */
+.tdb-entete {
+  position: relative;
+  height: clamp(110px, 21vh, 170px);
+  border-radius: 22px;
+  overflow: hidden;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  padding: 0 clamp(18px, 3vw, 36px);
+}
+.tdb-entete-photo {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 65%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 55% 62%;
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 40%);
+          mask-image: linear-gradient(to right, transparent 0, #000 40%);
+}
+.tdb-entete-texte { position: relative; z-index: 1; }
+.tdb-entete h1 {
+  margin: 0;
+  font-family: 'Poppins', sans-serif;
+  font-size: clamp(26px, 5.4vh, 42px);
+  font-weight: 800;
+  line-height: 1.1;
+  color: #0b2416;
+}
+.tdb-entete p {
+  margin: 4px 0 0;
+  font-size: clamp(15px, 2.6vh, 20px);
+  color: #1f3427;
+}
+
+.tdb-erreur {
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #fdecea;
+  color: #b42318;
+}
+.tdb-chargement {
+  padding: 40px;
+  text-align: center;
+  color: #5b6b61;
+}
+
+/* ----- 4 cartes ----- */
+.tdb-cartes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.tdb-carte {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 18px;
+  border-radius: 18px;
+  border: 1px solid rgba(0, 0, 0, 0.03);
+  box-shadow: 0 6px 18px rgba(14, 79, 42, 0.08);
+}
+.tdb-carte h3 {
+  margin: 0;
+  font-family: 'Inter', sans-serif;
+  font-size: 15px;
+  font-weight: 500;
+}
+.tdb-carte strong {
+  display: block;
+  font-family: 'Poppins', sans-serif;
+  font-size: clamp(24px, 4.4vh, 32px);
+  font-weight: 700;
+  line-height: 1.2;
+}
+.tdb-carte small {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13.5px;
+  color: #3a4b40;
+}
+.tdb-carte small.positif { color: #1f8a33; font-weight: 600; }
+.tdb-carte small.negatif { color: #c0362c; font-weight: 600; }
+.tdb-carte-icone {
+  flex-shrink: 0;
+  width: clamp(52px, 9vh, 68px);
+  height: clamp(52px, 9vh, 68px);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+
+.tdb-carte.vert   { background: #eef8ea; }
+.tdb-carte.vert   .tdb-carte-icone { background: #d6efcf; color: #1f7a2e; }
+.tdb-carte.bleu   { background: #eaf3fd; }
+.tdb-carte.bleu   .tdb-carte-icone { background: #d3e6fb; color: #2d6fd1; }
+.tdb-carte.orange { background: #fff5e3; }
+.tdb-carte.orange .tdb-carte-icone { background: #ffe6b8; color: #e08a00; }
+.tdb-carte.violet { background: #f4effc; }
+.tdb-carte.violet .tdb-carte-icone { background: #e6dbf8; color: #7a45c9; }
+
+/* ----- Grilles de blocs ----- */
+.tdb-grille {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  gap: 16px;
+}
+.tdb-bloc {
+  background: #ffffff;
+  border-radius: 18px;
+  padding: 16px 20px;
+  box-shadow: 0 6px 18px rgba(14, 79, 42, 0.07);
+  min-width: 0;
+}
+.tdb-bloc h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 10px;
+  font-family: 'Poppins', sans-serif;
+  font-size: 17px;
+  font-weight: 700;
+}
+.tdb-bloc h2 svg { color: #1f7a2e; flex-shrink: 0; }
+.tdb-voir {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  color: #1a7a2e;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.tdb-vide {
+  margin: 20px 0;
+  text-align: center;
+  color: #5b6b61;
+}
+
+/* Courbe */
+.tdb-graphe { height: clamp(190px, 34vh, 260px); }
+
+/* Anneau */
+.tdb-anneau {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.tdb-anneau-graphe {
+  position: relative;
+  flex-shrink: 0;
+  width: clamp(160px, 32vh, 220px);
+  height: clamp(160px, 32vh, 220px);
+}
+.tdb-anneau-centre {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.tdb-anneau-centre strong {
+  font-family: 'Poppins', sans-serif;
+  font-size: 30px;
+  line-height: 1;
+}
+.tdb-anneau-centre span { font-size: 14px; color: #3a4b40; }
+.tdb-legende {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 15px;
+}
+.tdb-legende li { display: flex; align-items: center; gap: 10px; }
+.pastille {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* Listes (activités, rappels) */
+.tdb-liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.tdb-liste li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 9px 0;
+  border-bottom: 1px solid #eef1ee;
+}
+.tdb-liste li:last-child { border-bottom: 0; }
+.tdb-liste-texte {
+  flex: 1;
+  min-width: 0;
+  font-size: 14.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tdb-liste time {
+  flex-shrink: 0;
+  font-size: 13.5px;
+  color: #5b6b61;
+}
+.tdb-puce {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.tdb-puce.animal     { background: #e3f3de; color: #1f7a2e; }
+.tdb-puce.traitement { background: #e3f3de; color: #1f7a2e; }
+.tdb-puce.aliment    { background: #fff1d6; color: #e08a00; }
+.tdb-puce.production { background: #eee6fa; color: #7a45c9; }
+.tdb-puce.mise_bas   { background: #fde7ea; color: #d6365a; }
+
+/* ----- Écrans moyens ----- */
+@media (max-width: 1150px) {
+  .tdb-cartes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tdb-grille { grid-template-columns: 1fr; }
+}
+/* ----- Téléphone ----- */
+@media (max-width: 600px) {
+  .tdb-cartes { grid-template-columns: 1fr; }
+  .tdb-anneau { flex-direction: column; }
+  .tdb-entete-photo { width: 100%; opacity: 0.35; }
+}
