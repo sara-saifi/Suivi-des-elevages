@@ -1,5 +1,13 @@
 import PageCrud, { Badge, nomPar, nombre, versDate } from '../components/PageCrud'
 
+// Type de l'animal = type de son élevage
+const TYPES = {
+  bovin:   { animal: 'Vache',    animaux: 'Vaches',    elevage: 'Bovin',   couleur: 'vert' },
+  ovin:    { animal: 'Mouton',   animaux: 'Moutons',   elevage: 'Ovin',    couleur: 'bleu' },
+  caprin:  { animal: 'Chèvre',   animaux: 'Chèvres',   elevage: 'Caprin',  couleur: 'orange' },
+  avicole: { animal: 'Volaille', animaux: 'Volailles', elevage: 'Avicole', couleur: 'violet' },
+}
+
 export const ETATS = {
   sain: ['Sain', 'vert'],
   malade: ['Malade', 'rouge'],
@@ -10,7 +18,12 @@ export const STATUTS = {
   vendu: ['Vendu', 'bleu'],
   mort: ['Mort', 'gris'],
 }
-const ESPECES = ['Vache', 'Taureau', 'Veau', 'Mouton', 'Brebis', 'Agneau', 'Chèvre', 'Bouc', 'Poule']
+const RACES = [
+  'Holstein', 'Montbéliarde', 'Oulmès-Zaër',
+  'Sardi', 'Timahdite', 'Béni Guil',
+  'Alpine', 'Saanen', 'Draa',
+  'Beldi', 'Leghorn',
+]
 
 // Âge à partir de la date de naissance
 function age(s) {
@@ -25,7 +38,10 @@ function age(s) {
   return `${ans} an${ans > 1 ? 's' : ''}`
 }
 
-const sexeTexte = (s) => (String(s || '').toLowerCase().startsWith('f') ? 'Femelle' : 'Mâle')
+const sexeTexte = (s) => (s === 'femelle' ? 'Femelle' : 'Mâle')
+
+// "Ferme laitière Souss (Bovin)"
+const libelleElevage = (e) => `${e.nom} (${TYPES[e.type]?.elevage || e.type})`
 
 // Petite icône vache (titre)
 function IconeVache() {
@@ -40,25 +56,25 @@ export default function Animaux() {
   return (
     <PageCrud
       titre="Animaux"
-      sousTitre="Le cheptel de vos élevages"
+      sousTitre="Chaque animal est identifié par son code ; son type vient de son élevage"
       icone={<IconeVache />}
       url="/animals"
       nomElement="animal"
       sources={{ elevages: '/elevages' }}
       nouveau={{ sexe: 'femelle', etat_sante: 'sain', statut: 'actif' }}
+      aide="Le type de l'animal (vache, mouton, chèvre, volaille) est celui de l'élevage choisi."
       recherche={(a, listes) =>
-        `${a.numero_identification} ${a.nom || ''} ${a.espece || ''} ${a.race || ''} ${nomPar(listes.elevages, a.elevage_id)}`}
+        `${a.numero_identification} ${TYPES[a.espece]?.animal || ''} ${a.race || ''} ${nomPar(listes.elevages, a.elevage_id)}`}
       filtres={[
         {
           cle: 'elevage_id',
           label: 'Tous les élevages',
-          options: (listes) => (listes.elevages || []).map((e) => ({ v: e.id, l: e.nom })),
+          options: (listes) => (listes.elevages || []).map((e) => ({ v: e.id, l: libelleElevage(e) })),
         },
         {
           cle: 'espece',
-          label: 'Toutes les espèces',
-          options: (listes, lignes) =>
-            [...new Set(lignes.map((l) => l.espece).filter(Boolean))].map((e) => ({ v: e, l: e })),
+          label: 'Tous les types',
+          options: Object.entries(TYPES).map(([v, t]) => ({ v, l: t.animaux })),
         },
         { cle: 'etat_sante', label: 'Toute santé', options: Object.entries(ETATS).map(([v, [l]]) => ({ v, l })) },
         { cle: 'statut', label: 'Tous les statuts', options: Object.entries(STATUTS).map(([v, [l]]) => ({ v, l })) },
@@ -70,17 +86,15 @@ export default function Animaux() {
         { label: 'Vendus', valeur: lignes.filter((a) => a.statut === 'vendu').length, couleur: 'bleu' },
       ]}
       colonnes={[
-        { titre: 'N° identification', rendu: (a) => <strong>{a.numero_identification}</strong> },
-        { titre: 'Nom', rendu: (a) => a.nom || '—' },
+        { titre: 'Code', rendu: (a) => <strong>{a.numero_identification}</strong> },
         {
-          titre: 'Espèce / Race',
-          rendu: (a) => (
-            <>
-              {a.espece || '—'}
-              {a.race && <small className="crud-sous">{a.race}</small>}
-            </>
-          ),
+          titre: 'Type',
+          rendu: (a) => {
+            const t = TYPES[a.espece]
+            return t ? <Badge couleur={t.couleur}>{t.animal}</Badge> : '—'
+          },
         },
+        { titre: 'Race', rendu: (a) => a.race || '—' },
         { titre: 'Sexe', rendu: (a) => sexeTexte(a.sexe) },
         { titre: 'Âge', rendu: (a) => age(a.date_naissance) },
         { titre: 'Poids', rendu: (a) => (a.poids ? `${nombre(a.poids)} kg` : '—') },
@@ -103,12 +117,10 @@ export default function Animaux() {
       champs={[
         {
           nom: 'elevage_id', label: 'Élevage', type: 'select', requis: true,
-          options: (listes) => (listes.elevages || []).map((e) => ({ v: e.id, l: e.nom })),
+          options: (listes) => (listes.elevages || []).map((e) => ({ v: e.id, l: libelleElevage(e) })),
         },
-        { nom: 'numero_identification', label: 'N° d\'identification', requis: true, placeholder: 'Ex : MA-BOV-010' },
-        { nom: 'nom', label: 'Nom', placeholder: 'Ex : Hanna' },
-        { nom: 'espece', label: 'Espèce', requis: true, suggestions: ESPECES, placeholder: 'Vache, Mouton…' },
-        { nom: 'race', label: 'Race', placeholder: 'Ex : Holstein' },
+        { nom: 'numero_identification', label: 'Code de l\'animal', requis: true, placeholder: 'Ex : MA-BOV-020' },
+        { nom: 'race', label: 'Race', suggestions: RACES, placeholder: 'Ex : Holstein, Sardi…' },
         {
           nom: 'sexe', label: 'Sexe', type: 'select', requis: true,
           options: [{ v: 'femelle', l: 'Femelle' }, { v: 'male', l: 'Mâle' }],
