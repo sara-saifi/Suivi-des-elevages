@@ -11,9 +11,10 @@ return new class extends Migration
         Schema::create('animals', function (Blueprint $table) {
             $table->id();
             $table->foreignId('elevage_id')->constrained()->cascadeOnDelete();
+            // L'animal est identifié par son code (pas de nom)
             $table->string('numero_identification')->unique();
-            $table->string('nom')->nullable();
-            $table->string('espece');
+            // Type copié automatiquement de l'élevage (pas saisi)
+            $table->enum('espece', ['bovin', 'ovin', 'caprin', 'avicole']);
             $table->string('race')->nullable();
             $table->enum('sexe', ['male', 'femelle']);
             $table->date('date_naissance')->nullable();

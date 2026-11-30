@@ -12,7 +12,8 @@ return new class extends Migration
             $table->id();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
             $table->string('nom');
-            $table->string('type');
+            // Chaque élevage est spécialisé dans un type d'animal
+            $table->enum('type', ['bovin', 'ovin', 'caprin', 'avicole']);
             $table->string('localisation')->nullable();
             $table->unsignedInteger('capacite')->nullable();
             $table->text('description')->nullable();

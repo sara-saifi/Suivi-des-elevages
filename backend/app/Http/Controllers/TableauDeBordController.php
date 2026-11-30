@@ -30,13 +30,16 @@ class TableauDeBordController extends Controller
             ? $q
             : $q->whereHas('animal.elevage', fn ($e) => $e->where('user_id', $user->id));
 
-        // 60 jours suffisent pour les graphiques (30 j + 30 j de comparaison)
+        // 60 jours suffisent pour les graphiques
         $depuis = now()->subDays(60)->toDateString();
+
+        // L'animal n'a plus de nom : on prend son code et son type
+        $champsAnimal = 'animal:id,numero_identification,espece';
 
         return response()->json([
             'animaux' => $parElevage(Animal::query())->get(),
 
-            'traitements' => $parAnimal(Traitement::with('animal:id,nom,numero_identification'))
+            'traitements' => $parAnimal(Traitement::with($champsAnimal))
                 ->latest('id')->limit(300)->get(),
 
             'alimentations' => $parElevage(Alimentation::query())
@@ -45,7 +48,7 @@ class TableauDeBordController extends Controller
             'productions' => $parElevage(Production::query())
                 ->where('date_production', '>=', $depuis)->get(),
 
-            'reproductions' => $parAnimal(Reproduction::with('animal:id,nom,numero_identification'))
+            'reproductions' => $parAnimal(Reproduction::with($champsAnimal))
                 ->latest('id')->limit(300)->get(),
         ]);
     }
