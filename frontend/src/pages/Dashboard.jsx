@@ -66,34 +66,27 @@ function IconeVache({ taille = 30 }) {
   )
 }
 
-/* ================= Lecture d'une liste API ================= */
-// Marche avec une réponse paginée ({ data: [...] }) ou un tableau simple
-async function lister(url) {
-  const r = await api.get(url, { params: { per_page: 100 } })
-  const d = r.data
-  return Array.isArray(d) ? d : (d?.data ?? [])
-}
-
 export default function Dashboard() {
   const { user } = useAuth()
   const [donnees, setDonnees] = useState(null)
   const [erreur, setErreur] = useState('')
 
+  /* ---------- UN SEUL appel pour tout le tableau de bord ---------- */
   useEffect(() => {
     const charger = async () => {
-      const urls = ['/animals', '/traitements', '/alimentations', '/productions', '/reproductions']
-      const res = await Promise.allSettled(urls.map(lister))
-      if (res.every((r) => r.status === 'rejected')) {
+      try {
+        const { data } = await api.get('/tableau-de-bord')
+        setDonnees({
+          animaux: data.animaux || [],
+          traitements: data.traitements || [],
+          alimentations: data.alimentations || [],
+          productions: data.productions || [],
+          reproductions: data.reproductions || [],
+        })
+      } catch {
         setErreur('Impossible de charger les données. Vérifiez que "php artisan serve" est lancé.')
+        setDonnees({ animaux: [], traitements: [], alimentations: [], productions: [], reproductions: [] })
       }
-      const val = (i) => (res[i].status === 'fulfilled' ? res[i].value : [])
-      setDonnees({
-        animaux: val(0),
-        traitements: val(1),
-        alimentations: val(2),
-        productions: val(3),
-        reproductions: val(4),
-      })
     }
     charger()
   }, [])
@@ -228,7 +221,7 @@ export default function Dashboard() {
         <img src={ferme} alt="" className="tdb-entete-photo" aria-hidden="true" />
         <div className="tdb-entete-texte">
           <h1>Tableau de bord</h1>
-          <p>Bienvenue, {prenom} ! 👋</p>
+          <p>Bienvenue, {prenom} ! </p>
         </div>
       </header>
 

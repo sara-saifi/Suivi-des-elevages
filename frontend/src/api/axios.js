@@ -1,8 +1,10 @@
 import axios from 'axios'
 
-// Client Axios unique pour toute l'application
+// Client Axios unique pour toute l'application.
+// "/api" passe par le proxy de Vite (voir vite.config.js) :
+// le navigateur croit parler au même site, donc plus de vérification CORS.
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000/api',
+  baseURL: '/api',
   headers: { Accept: 'application/json' },
 })
 
