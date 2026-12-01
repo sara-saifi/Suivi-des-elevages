@@ -3,113 +3,190 @@
 namespace App\Http\Controllers;
 
 use App\Models\Animal;
+use App\Models\Elevage;
 use App\Models\Reproduction;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
+/**
+ * Reproduction = enregistrement des NAISSANCES.
+ * Chaque naissance crée automatiquement un nouvel animal dans l'élevage.
+ */
 class ReproductionController extends Controller
 {
-    private function regles(Request $request): array
+    // GET /api/reproductions
+    public function index(Request $request)
     {
-        $req = $this->obligatoire($request);
+        $user = $request->user();
 
+        $query = Reproduction::with(['animal', 'elevage:id,nom,type'])
+            ->latest('date_naissance')
+            ->latest('id');
+
+        // Un éleveur voit seulement les naissances de SES élevages
+        if (! $user->isAdmin()) {
+            $query->whereHas('elevage', fn ($q) => $q->where('user_id', $user->id));
+        }
+        if ($request->filled('elevage_id')) {
+            $query->where('elevage_id', $request->input('elevage_id'));
+        }
+
+        $parPage = min(max((int) $request->input('per_page', 15), 1), 100);
+        $page = $query->paginate($parPage);
+        $page->getCollection()->transform(fn ($r) => $this->formater($r));
+
+        return response()->json($page);
+    }
+
+    // POST /api/reproductions
+    public function store(Request $request)
+    {
+        $donnees = $request->validate($this->regles());
+        $elevage = $this->controlerElevage($request, $donnees['elevage_id']);
+        $this->verifierCapacite($elevage);
+
+        $naissance = DB::transaction(function () use ($donnees, $elevage) {
+            // 1. Le nouveau-né devient un animal de l'élevage
+            $animal = Animal::create([
+                'elevage_id' => $elevage->id,
+                'numero_identification' => $donnees['numero_identification'],
+                'espece' => $elevage->type,            // type = type de l'élevage
+                'sexe' => $donnees['sexe'],
+                'date_naissance' => $donnees['date_naissance'],
+                'poids' => $donnees['poids'] ?? null,
+                'etat_sante' => 'sain',
+                'statut' => 'actif',
+            ]);
+
+            // 2. On enregistre la naissance
+            return Reproduction::create([
+                'elevage_id' => $elevage->id,
+                'animal_id' => $animal->id,
+                'date_naissance' => $donnees['date_naissance'],
+            ]);
+        });
+
+        return response()->json($this->formater($naissance->load(['animal', 'elevage:id,nom,type'])), 201);
+    }
+
+    // GET /api/reproductions/{reproduction}
+    public function show(Request $request, Reproduction $reproduction)
+    {
+        $this->controlerElevage($request, $reproduction->elevage_id);
+
+        return response()->json($this->formater($reproduction->load(['animal', 'elevage:id,nom,type'])));
+    }
+
+    // PUT /api/reproductions/{reproduction}
+    public function update(Request $request, Reproduction $reproduction)
+    {
+        $this->controlerElevage($request, $reproduction->elevage_id);
+        $animal = $reproduction->animal;
+
+        $donnees = $request->validate($this->regles($animal));
+        $elevage = $this->controlerElevage($request, $donnees['elevage_id'] ?? $reproduction->elevage_id);
+
+        // Changement d'élevage : il faut de la place dans le nouvel élevage
+        if ($elevage->id !== $reproduction->elevage_id) {
+            $this->verifierCapacite($elevage);
+        }
+
+        DB::transaction(function () use ($donnees, $elevage, $animal, $reproduction) {
+            $animal->update([
+                'elevage_id' => $elevage->id,
+                'espece' => $elevage->type,
+                'numero_identification' => $donnees['numero_identification'] ?? $animal->numero_identification,
+                'sexe' => $donnees['sexe'] ?? $animal->sexe,
+                'date_naissance' => $donnees['date_naissance'] ?? $animal->date_naissance,
+                'poids' => array_key_exists('poids', $donnees) ? $donnees['poids'] : $animal->poids,
+            ]);
+
+            $reproduction->update([
+                'elevage_id' => $elevage->id,
+                'date_naissance' => $donnees['date_naissance'] ?? $reproduction->date_naissance,
+            ]);
+        });
+
+        return response()->json($this->formater($reproduction->fresh(['animal', 'elevage:id,nom,type'])));
+    }
+
+    // DELETE /api/reproductions/{reproduction}
+    // Supprime la naissance ET l'animal créé (erreur de saisie)
+    public function destroy(Request $request, Reproduction $reproduction)
+    {
+        $this->controlerElevage($request, $reproduction->elevage_id);
+
+        DB::transaction(function () use ($reproduction) {
+            $animal = $reproduction->animal;
+            $reproduction->delete();
+            $animal?->delete();
+        });
+
+        return response()->json(['message' => 'Naissance supprimée.']);
+    }
+
+    /* ---------- Une ligne envoyée au site (naissance + infos du nouveau-né) ---------- */
+    private function formater(Reproduction $r): array
+    {
         return [
-            'animal_id' => [$req, 'integer', 'exists:animals,id'],
-            'male_id' => ['nullable', 'integer', 'exists:animals,id', 'different:animal_id'],
-            'type' => ['sometimes', Rule::in(Reproduction::TYPES)],
-            'date_saillie' => [$req, 'date', 'before_or_equal:today'],
-            'date_mise_bas_prevue' => ['nullable', 'date', 'after:date_saillie'],
-            'date_mise_bas' => ['nullable', 'date', 'after:date_saillie', 'before_or_equal:today'],
-            'nombre_petits' => ['nullable', 'integer', 'min:0', 'max:30'],
-            'statut' => ['sometimes', Rule::in(Reproduction::STATUTS)],
-            'observations' => ['nullable', 'string', 'max:2000'],
+            'id' => $r->id,
+            'elevage_id' => $r->elevage_id,
+            'animal_id' => $r->animal_id,
+            'date_naissance' => $r->date_naissance?->format('Y-m-d'),
+            'numero_identification' => $r->animal?->numero_identification,
+            'espece' => $r->animal?->espece,
+            'sexe' => $r->animal?->sexe,
+            'poids' => $r->animal?->poids,
+            'elevage' => $r->elevage,
+            'created_at' => $r->created_at,
         ];
     }
 
-    /** GET /api/reproductions */
-    public function index(Request $request)
+    /* ---------- Capacité de l'élevage ---------- */
+    private function verifierCapacite(Elevage $elevage): void
     {
-        return Reproduction::visiblesPar($request->user())
-            ->with(['animal:id,numero_identification,espece,espece', 'male:id,numero_identification,espece'])
-            ->when($request->filled('animal_id'), fn ($q) => $q->where('animal_id', $request->animal_id))
-            ->when($request->filled('statut'), fn ($q) => $q->where('statut', $request->statut))
-            ->latest('date_saillie')
-            ->paginate($this->parPage($request));
-    }
-
-    /** POST /api/reproductions */
-    public function store(Request $request)
-    {
-        $data = $request->validate($this->regles($request));
-        $femelle = $this->animalAutorise($request, $data['animal_id']);
-        $this->verifierCouple($request, $femelle, $data['male_id'] ?? null);
-
-        if (empty($data['date_mise_bas_prevue'])) {
-            $data['date_mise_bas_prevue'] = $this->calculerMiseBasPrevue($femelle, $data['date_saillie']);
+        if (! $elevage->capacite) {
+            return;
         }
 
-        $reproduction = Reproduction::create($data);
+        $occupes = Animal::where('elevage_id', $elevage->id)->where('statut', 'actif')->count();
 
-        return response()->json($reproduction->load(['animal:id,numero_identification,espece', 'male:id,numero_identification,espece']), 201);
-    }
-
-    /** GET /api/reproductions/{id} */
-    public function show(Request $request, Reproduction $reproduction)
-    {
-        $this->animalAutorise($request, $reproduction->animal_id);
-
-        return $reproduction->load(['animal:id,numero_identification,espece,espece', 'male:id,numero_identification,espece']);
-    }
-
-    /** PUT /api/reproductions/{id} */
-    public function update(Request $request, Reproduction $reproduction)
-    {
-        $this->animalAutorise($request, $reproduction->animal_id);
-        $data = $request->validate($this->regles($request));
-
-        $femelle = $this->animalAutorise($request, $data['animal_id'] ?? $reproduction->animal_id);
-        $maleId = array_key_exists('male_id', $data) ? $data['male_id'] : $reproduction->male_id;
-        $this->verifierCouple($request, $femelle, $maleId);
-
-        if (! empty($data['date_mise_bas']) && ! isset($data['statut'])) {
-            $data['statut'] = 'mise_bas';
-        }
-
-        $reproduction->update($data);
-
-        return $reproduction->load(['animal:id,numero_identification,espece', 'male:id,numero_identification,espece']);
-    }
-
-    /** DELETE /api/reproductions/{id} */
-    public function destroy(Request $request, Reproduction $reproduction)
-    {
-        $this->animalAutorise($request, $reproduction->animal_id);
-        $reproduction->delete();
-
-        return response()->json(['message' => 'Reproduction supprimée.']);
-    }
-
-    private function verifierCouple(Request $request, Animal $femelle, ?int $maleId): void
-    {
-        if ($femelle->sexe !== 'femelle') {
-            throw ValidationException::withMessages(['animal_id' => "L'animal sélectionné doit être une femelle."]);
-        }
-
-        if ($maleId) {
-            $male = $this->animalAutorise($request, $maleId);
-
-            if ($male->sexe !== 'male' || $male->espece !== $femelle->espece) {
-                throw ValidationException::withMessages(['male_id' => 'Le reproducteur doit être un mâle de la même espèce.']);
-            }
+        if ($occupes >= $elevage->capacite) {
+            throw ValidationException::withMessages([
+                'elevage_id' => "L'élevage « {$elevage->nom} » est plein ({$occupes} / {$elevage->capacite} animaux).",
+            ]);
         }
     }
 
-    private function calculerMiseBasPrevue(Animal $femelle, string $dateSaillie): ?string
+    /* ---------- Validation ---------- */
+    private function regles(?Animal $animal = null): array
     {
-        $jours = Reproduction::GESTATION_JOURS[$femelle->espece] ?? null;
+        $obligatoire = $animal ? 'sometimes' : 'required';
 
-        return $jours ? Carbon::parse($dateSaillie)->addDays($jours)->toDateString() : null;
+        return [
+            'elevage_id' => [$obligatoire, 'integer', 'exists:elevages,id'],
+            'numero_identification' => [
+                $obligatoire, 'string', 'max:50',
+                Rule::unique('animals', 'numero_identification')->ignore($animal?->id),
+            ],
+            'sexe' => [$obligatoire, Rule::in(['male', 'femelle'])],
+            'date_naissance' => [$obligatoire, 'date', 'before_or_equal:today'],
+            'poids' => ['nullable', 'numeric', 'min:0', 'max:3000'],
+        ];
+    }
+
+    /* ---------- Sécurité ---------- */
+    private function controlerElevage(Request $request, int $elevageId): Elevage
+    {
+        $user = $request->user();
+        $elevage = Elevage::findOrFail($elevageId);
+
+        if (! $user->isAdmin() && $elevage->user_id !== $user->id) {
+            abort(403, 'Cet élevage ne vous appartient pas.');
+        }
+
+        return $elevage;
     }
 }

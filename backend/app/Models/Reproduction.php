@@ -2,64 +2,34 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * Une naissance dans un élevage.
+ * Le nouveau-né est un animal (table animals).
+ */
 class Reproduction extends Model
 {
-    use HasFactory;
-
-    public const TYPES = ['naturelle', 'insemination'];
-    public const STATUTS = ['en_attente', 'gestante', 'mise_bas', 'echec'];
-
-    // Durée moyenne de gestation (en jours) par espèce
-    public const GESTATION_JOURS = [
-        'bovin' => 283,
-        'ovin' => 150,
-        'caprin' => 150,
-        'equin' => 340,
-        'camelin' => 390,
-        'lapin' => 31,
-    ];
-
     protected $fillable = [
+        'elevage_id',
         'animal_id',
-        'male_id',
-        'type',
-        'date_saillie',
-        'date_mise_bas_prevue',
-        'date_mise_bas',
-        'nombre_petits',
-        'statut',
-        'observations',
+        'date_naissance',
     ];
 
-    protected function casts(): array
+    protected $casts = [
+        'date_naissance' => 'date:Y-m-d',
+    ];
+
+    // L'élevage où l'animal est né
+    public function elevage(): BelongsTo
     {
-        return [
-            'date_saillie' => 'date:Y-m-d',
-            'date_mise_bas_prevue' => 'date:Y-m-d',
-            'date_mise_bas' => 'date:Y-m-d',
-        ];
+        return $this->belongsTo(Elevage::class);
     }
 
-    // La femelle
-    public function animal()
+    // Le nouveau-né
+    public function animal(): BelongsTo
     {
         return $this->belongsTo(Animal::class);
-    }
-
-    // Le mâle (colonne male_id -> table animals)
-    public function male()
-    {
-        return $this->belongsTo(Animal::class, 'male_id');
-    }
-
-    public function scopeVisiblesPar(Builder $query, User $user): Builder
-    {
-        return $user->isAdmin()
-            ? $query
-            : $query->whereHas('animal.elevage', fn ($q) => $q->where('user_id', $user->id));
     }
 }

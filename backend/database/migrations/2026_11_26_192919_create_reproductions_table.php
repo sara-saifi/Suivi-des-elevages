@@ -6,19 +6,18 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
+    /**
+     * Reproduction = les NAISSANCES.
+     * Chaque naissance est liée au nouvel animal créé dans la table animals.
+     */
     public function up(): void
     {
         Schema::create('reproductions', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('animal_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('male_id')->nullable()->constrained('animals')->nullOnDelete();
-            $table->enum('type', ['naturelle', 'insemination'])->default('naturelle');
-            $table->date('date_saillie');
-            $table->date('date_mise_bas_prevue')->nullable();
-            $table->date('date_mise_bas')->nullable();
-            $table->unsignedTinyInteger('nombre_petits')->nullable();
-            $table->enum('statut', ['en_attente', 'gestante', 'mise_bas', 'echec'])->default('en_attente');
-            $table->text('observations')->nullable();
+            $table->foreignId('elevage_id')->constrained()->cascadeOnDelete();
+            // Le nouveau-né (un animal = une naissance)
+            $table->foreignId('animal_id')->unique()->constrained('animals')->cascadeOnDelete();
+            $table->date('date_naissance');
             $table->timestamps();
         });
     }

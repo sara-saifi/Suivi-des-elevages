@@ -207,28 +207,15 @@ class DatabaseSeeder extends Seeder
         /* ============ 7. Reproduction ============ */
         // Gestation : vache 283 j, brebis 150 j, chèvre 150 j
         // [femelle, mâle, type, saillie il y a X jours, gestation, statut, mise bas il y a Y jours, petits]
-        $reproductions = [
-            ['MA-BOV-001', 'MA-BOV-007', 'naturelle',    270, 283, 'gestante',   null, null],
-            ['MA-BOV-002', null,         'insemination', 100, 283, 'gestante',   null, null],
-            ['MA-OVI-001', 'MA-OVI-007', 'naturelle',    145, 150, 'gestante',   null, null],
-            ['MA-OVI-002', 'MA-OVI-007', 'naturelle',    155, 150, 'mise_bas',      4,    2],
-            ['MA-OVI-003', 'MA-OVI-007', 'naturelle',     20, 150, 'en_attente', null, null],
-            ['MA-CAP-001', 'MA-CAP-005', 'naturelle',    132, 150, 'gestante',   null, null],
-            ['MA-CAP-002', 'MA-CAP-005', 'naturelle',     60, 150, 'echec',      null, null],
-        ];
-
-        foreach ($reproductions as [$femelle, $male, $type, $il, $gestation, $statut, $miseBas, $petits]) {
-            $saillie = $auj->copy()->subDays($il);
+                /* ============ 7. Reproduction = naissances ============ */
+        // Les jeunes animaux sont enregistrés comme nés dans leur élevage
+        foreach (['MA-BOV-008', 'MA-BOV-009', 'MA-OVI-008', 'MA-OVI-009', 'MA-CAP-006'] as $code) {
+            $animal = $a[$code];
             Reproduction::create([
-                'animal_id' => $a[$femelle]->id,
-                'male_id' => $male ? $a[$male]->id : null,
-                'type' => $type,
-                'date_saillie' => $saillie->toDateString(),
-                'date_mise_bas_prevue' => $saillie->copy()->addDays($gestation)->toDateString(),
-                'date_mise_bas' => $miseBas === null ? null : $auj->copy()->subDays($miseBas)->toDateString(),
-                'nombre_petits' => $petits,
-                'statut' => $statut,
-                'created_at' => $saillie->copy()->setTime(10, 0),
+                'elevage_id' => $animal->elevage_id,
+                'animal_id' => $animal->id,
+                'date_naissance' => $animal->date_naissance,
+                'created_at' => $animal->date_naissance,
             ]);
         }
 
