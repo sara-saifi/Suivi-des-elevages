@@ -5,13 +5,13 @@ import PageCrud, {
 
 // Tous les produits : nom affiché, couleur, unité
 export const PRODUITS = {
-  lait:          { label: 'Lait',                   couleur: 'bleu',   unite: 'L' },
-  lait_fermente: { label: 'Lait fermenté (Lben)',   couleur: 'bleu',   unite: 'L' },
-  beurre:        { label: 'Beurre',                 couleur: 'orange', unite: 'kg' },
-  fromage:       { label: 'Fromage',                couleur: 'orange', unite: 'kg' },
-  viande:        { label: 'Viande',                 couleur: 'rouge',  unite: 'kg' },
-  laine:         { label: 'Laine',                  couleur: 'gris',   unite: 'kg' },
-  oeufs:         { label: 'Œufs',                   couleur: 'violet', unite: 'pièces' },
+  lait:          { label: 'Lait',                 couleur: 'bleu',   unite: 'L' },
+  lait_fermente: { label: 'Lait fermenté (Lben)', couleur: 'bleu',   unite: 'L' },
+  beurre:        { label: 'Beurre',               couleur: 'orange', unite: 'kg' },
+  fromage:       { label: 'Fromage',              couleur: 'orange', unite: 'kg' },
+  viande:        { label: 'Viande',               couleur: 'rouge',  unite: 'kg' },
+  laine:         { label: 'Laine',                couleur: 'violet', unite: 'kg' },
+  oeufs:         { label: 'Œufs',                 couleur: 'orange', unite: 'pièces' },
 }
 
 // Produits possibles selon le type d'élevage (comme dans le backend)
@@ -24,13 +24,7 @@ const PRODUITS_PAR_ELEVAGE = {
 
 const TYPES_ELEVAGE = { bovin: 'Bovin', ovin: 'Ovin', caprin: 'Caprin', avicole: 'Avicole' }
 
-// Total d'un produit sur les 30 derniers jours
-const total30 = (lignes, type) =>
-  lignes
-    .filter((p) => p.type === type && dansLesDerniersJours(p.date_production, 30))
-    .reduce((s, p) => s + Number(p.quantite || 0), 0)
-
-// Options du champ "Type" selon l'élevage choisi
+// Options du champ "Produit" selon l'élevage choisi
 const optionsProduits = (listes, form) => {
   const elevage = (listes.elevages || []).find((e) => String(e.id) === String(form.elevage_id))
   if (!elevage) return []
@@ -38,6 +32,25 @@ const optionsProduits = (listes, form) => {
     v: cle,
     l: `${PRODUITS[cle].label} (${PRODUITS[cle].unite})`,
   }))
+}
+
+// Une carte par produit présent dans les données de l'éleveur (total sur 30 jours)
+function resumeProductions(lignes) {
+  const typesPresents = Object.keys(PRODUITS).filter((cle) => lignes.some((p) => p.type === cle))
+
+  const cartes = typesPresents.map((cle) => {
+    const total = lignes
+      .filter((p) => p.type === cle && dansLesDerniersJours(p.date_production, 30))
+      .reduce((s, p) => s + Number(p.quantite || 0), 0)
+
+    return {
+      label: `${PRODUITS[cle].label} (30 j)`,
+      valeur: `${nombre(total)} ${PRODUITS[cle].unite}`,
+      couleur: PRODUITS[cle].couleur,
+    }
+  })
+
+  return [...cartes, { label: 'Enregistrements', valeur: lignes.length, couleur: 'vert' }]
 }
 
 export default function Productions() {
@@ -57,7 +70,11 @@ export default function Productions() {
         {
           cle: 'type',
           label: 'Tous les produits',
-          options: Object.entries(PRODUITS).map(([v, p]) => ({ v, l: p.label })),
+          // Seulement les produits qui existent dans les données
+          options: (listes, lignes) =>
+            Object.entries(PRODUITS)
+              .filter(([cle]) => lignes.some((p) => p.type === cle))
+              .map(([v, p]) => ({ v, l: p.label })),
         },
         {
           cle: 'elevage_id',
@@ -65,12 +82,7 @@ export default function Productions() {
           options: (listes) => (listes.elevages || []).map((e) => ({ v: e.id, l: e.nom })),
         },
       ]}
-      resume={(lignes) => [
-        { label: 'Lait (30 j)', valeur: `${nombre(total30(lignes, 'lait'))} L`, couleur: 'bleu' },
-        { label: 'Œufs (30 j)', valeur: nombre(total30(lignes, 'oeufs')), couleur: 'violet' },
-        { label: 'Viande (30 j)', valeur: `${nombre(total30(lignes, 'viande'))} kg`, couleur: 'rouge' },
-        { label: 'Enregistrements', valeur: lignes.length },
-      ]}
+      resume={resumeProductions}
       colonnes={[
         { titre: 'Date', rendu: (p) => formatDate(p.date_production) },
         { titre: 'Élevage', rendu: (p, listes) => nomPar(listes.elevages, p.elevage_id) },
