@@ -2,84 +2,145 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Animal;
+use App\Models\Elevage;
 use App\Models\Production;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class ProductionController extends Controller
 {
-    private function regles(Request $request): array
-    {
-        $req = $this->obligatoire($request);
+    // Produits possibles selon le type d'élevage => unité
+    public const PRODUITS = [
+        'bovin'   => ['lait' => 'L', 'lait_fermente' => 'L', 'beurre' => 'kg', 'fromage' => 'kg', 'viande' => 'kg'],
+        'ovin'    => ['viande' => 'kg', 'laine' => 'kg', 'lait' => 'L'],
+        'caprin'  => ['lait' => 'L', 'fromage' => 'kg', 'viande' => 'kg'],
+        'avicole' => ['oeufs' => 'pièces', 'viande' => 'kg'],
+    ];
 
-        return [
-            'elevage_id' => [$req, 'integer', 'exists:elevages,id'],
-            'animal_id' => ['nullable', 'integer', 'exists:animals,id'],
-            'type' => [$req, Rule::in(Production::TYPES)],
-            'quantite' => [$req, 'numeric', 'gt:0'],
-            'unite' => [$req, Rule::in(Production::UNITES)],
-            'date_production' => [$req, 'date', 'before_or_equal:today'],
-            'observations' => ['nullable', 'string', 'max:2000'],
-        ];
-    }
-
-    /** GET /api/productions */
+    // GET /api/productions
     public function index(Request $request)
     {
-        return Production::visiblesPar($request->user())
-            ->with(['elevage:id,nom', 'animal:id,numero_identification,espece'])
-            ->when($request->filled('elevage_id'), fn ($q) => $q->where('elevage_id', $request->elevage_id))
-            ->when($request->filled('animal_id'), fn ($q) => $q->where('animal_id', $request->animal_id))
-            ->when($request->filled('type'), fn ($q) => $q->where('type', $request->type))
-            ->when($request->filled('date_debut'), fn ($q) => $q->whereDate('date_production', '>=', $request->date_debut))
-            ->when($request->filled('date_fin'), fn ($q) => $q->whereDate('date_production', '<=', $request->date_fin))
+        $user = $request->user();
+
+        $query = Production::with(['elevage:id,nom,type', 'animal:id,numero_identification,espece'])
             ->latest('date_production')
-            ->paginate($this->parPage($request));
+            ->latest('id');
+
+        // Un éleveur voit seulement la production de SES élevages
+        if (! $user->isAdmin()) {
+            $query->whereHas('elevage', fn ($q) => $q->where('user_id', $user->id));
+        }
+        foreach (['elevage_id', 'animal_id', 'type'] as $champ) {
+            if ($request->filled($champ)) {
+                $query->where($champ, $request->input($champ));
+            }
+        }
+
+        $parPage = min(max((int) $request->input('per_page', 15), 1), 100);
+
+        return response()->json($query->paginate($parPage));
     }
 
-    /** POST /api/productions */
+    // POST /api/productions
     public function store(Request $request)
     {
-        $data = $request->validate($this->regles($request));
-        $this->elevageAutorise($request, $data['elevage_id']);
-        $this->verifierAnimalDansElevage($data['animal_id'] ?? null, $data['elevage_id']);
+        $donnees = $request->validate($this->reglesProduction());
 
-        $production = Production::create($data);
+        $elevage = $this->controlerElevage($request, $donnees['elevage_id']);
+        $this->verifierAnimal($donnees['animal_id'] ?? null, $elevage);
+        $donnees['unite'] = $this->uniteDuProduit($elevage, $donnees['type']);
 
-        return response()->json($production->load(['elevage:id,nom', 'animal:id,numero_identification,espece']), 201);
+        $production = Production::create($donnees);
+
+        return response()->json($production->load(['elevage:id,nom,type', 'animal:id,numero_identification,espece']), 201);
     }
 
-    /** GET /api/productions/{id} */
+    // GET /api/productions/{production}
     public function show(Request $request, Production $production)
     {
-        $this->elevageAutorise($request, $production->elevage_id);
+        $this->controlerElevage($request, $production->elevage_id);
 
-        return $production->load(['elevage:id,nom', 'animal:id,numero_identification,espece']);
+        return response()->json($production->load(['elevage:id,nom,type', 'animal:id,numero_identification,espece']));
     }
 
-    /** PUT /api/productions/{id} */
+    // PUT /api/productions/{production}
     public function update(Request $request, Production $production)
     {
-        $this->elevageAutorise($request, $production->elevage_id);
-        $data = $request->validate($this->regles($request));
+        $this->controlerElevage($request, $production->elevage_id);
 
-        $elevageId = $data['elevage_id'] ?? $production->elevage_id;
-        $animalId = array_key_exists('animal_id', $data) ? $data['animal_id'] : $production->animal_id;
+        $donnees = $request->validate($this->reglesProduction(true));
 
-        $this->elevageAutorise($request, $elevageId);
-        $this->verifierAnimalDansElevage($animalId, $elevageId);
+        $elevage = $this->controlerElevage($request, $donnees['elevage_id'] ?? $production->elevage_id);
+        $type = $donnees['type'] ?? $production->type;
 
-        $production->update($data);
+        if (array_key_exists('animal_id', $donnees)) {
+            $this->verifierAnimal($donnees['animal_id'], $elevage);
+        }
+        $donnees['unite'] = $this->uniteDuProduit($elevage, $type);
 
-        return $production->load(['elevage:id,nom', 'animal:id,numero_identification,espece']);
+        $production->update($donnees);
+
+        return response()->json($production->load(['elevage:id,nom,type', 'animal:id,numero_identification,espece']));
     }
 
-    /** DELETE /api/productions/{id} */
+    // DELETE /api/productions/{production}
     public function destroy(Request $request, Production $production)
     {
-        $this->elevageAutorise($request, $production->elevage_id);
+        $this->controlerElevage($request, $production->elevage_id);
         $production->delete();
 
         return response()->json(['message' => 'Production supprimée.']);
+    }
+
+    /* ---------- Le produit doit correspondre au type d'élevage ---------- */
+    private function uniteDuProduit(Elevage $elevage, string $type): string
+    {
+        $produits = self::PRODUITS[$elevage->type] ?? [];
+
+        if (! isset($produits[$type])) {
+            throw ValidationException::withMessages([
+                'type' => "Ce produit n'est pas possible pour un élevage {$elevage->type}.",
+            ]);
+        }
+
+        return $produits[$type];
+    }
+
+    /* ---------- L'animal (facultatif) doit appartenir à l'élevage ---------- */
+    private function verifierAnimal(?int $animalId, Elevage $elevage): void
+    {
+        if ($animalId && ! Animal::where('id', $animalId)->where('elevage_id', $elevage->id)->exists()) {
+            throw ValidationException::withMessages([
+                'animal_id' => "Cet animal n'appartient pas à l'élevage choisi.",
+            ]);
+        }
+    }
+
+    /* ---------- Validation ---------- */
+    private function reglesProduction(bool $modification = false): array
+    {
+        $obligatoire = $modification ? 'sometimes' : 'required';
+
+        return [
+            'elevage_id' => [$obligatoire, 'integer', 'exists:elevages,id'],
+            'animal_id' => ['nullable', 'integer', 'exists:animals,id'],
+            'type' => [$obligatoire, 'string', 'max:30'],
+            'quantite' => [$obligatoire, 'numeric', 'gt:0'],
+            'date_production' => [$obligatoire, 'date', 'before_or_equal:today'],
+        ];
+    }
+
+    /* ---------- Sécurité ---------- */
+    private function controlerElevage(Request $request, int $elevageId): Elevage
+    {
+        $user = $request->user();
+        $elevage = Elevage::findOrFail($elevageId);
+
+        if (! $user->isAdmin() && $elevage->user_id !== $user->id) {
+            abort(403, 'Cet élevage ne vous appartient pas.');
+        }
+
+        return $elevage;
     }
 }

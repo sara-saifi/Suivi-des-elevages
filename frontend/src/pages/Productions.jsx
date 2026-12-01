@@ -3,35 +3,62 @@ import PageCrud, {
   Badge, nomPar, animalPar, libelleAnimal, formatDate, nombre, aujourdhui, dansLesDerniersJours,
 } from '../components/PageCrud'
 
-export const TYPES_PRODUCTION = {
-  lait: ['Lait', 'bleu'],
-  oeufs: ['Œufs', 'orange'],
-  laine: ['Laine', 'gris'],
-  viande: ['Viande', 'rouge'],
-  autre: ['Autre', 'violet'],
+// Tous les produits : nom affiché, couleur, unité
+export const PRODUITS = {
+  lait:          { label: 'Lait',                   couleur: 'bleu',   unite: 'L' },
+  lait_fermente: { label: 'Lait fermenté (Lben)',   couleur: 'bleu',   unite: 'L' },
+  beurre:        { label: 'Beurre',                 couleur: 'orange', unite: 'kg' },
+  fromage:       { label: 'Fromage',                couleur: 'orange', unite: 'kg' },
+  viande:        { label: 'Viande',                 couleur: 'rouge',  unite: 'kg' },
+  laine:         { label: 'Laine',                  couleur: 'gris',   unite: 'kg' },
+  oeufs:         { label: 'Œufs',                   couleur: 'violet', unite: 'pièces' },
 }
-const UNITES = ['L', 'kg', 'pièces', 'douzaines']
 
-// Total d'un type sur les 30 derniers jours
+// Produits possibles selon le type d'élevage (comme dans le backend)
+const PRODUITS_PAR_ELEVAGE = {
+  bovin:   ['lait', 'lait_fermente', 'beurre', 'fromage', 'viande'],
+  ovin:    ['viande', 'laine', 'lait'],
+  caprin:  ['lait', 'fromage', 'viande'],
+  avicole: ['oeufs', 'viande'],
+}
+
+const TYPES_ELEVAGE = { bovin: 'Bovin', ovin: 'Ovin', caprin: 'Caprin', avicole: 'Avicole' }
+
+// Total d'un produit sur les 30 derniers jours
 const total30 = (lignes, type) =>
   lignes
     .filter((p) => p.type === type && dansLesDerniersJours(p.date_production, 30))
     .reduce((s, p) => s + Number(p.quantite || 0), 0)
 
+// Options du champ "Type" selon l'élevage choisi
+const optionsProduits = (listes, form) => {
+  const elevage = (listes.elevages || []).find((e) => String(e.id) === String(form.elevage_id))
+  if (!elevage) return []
+  return (PRODUITS_PAR_ELEVAGE[elevage.type] || []).map((cle) => ({
+    v: cle,
+    l: `${PRODUITS[cle].label} (${PRODUITS[cle].unite})`,
+  }))
+}
+
 export default function Productions() {
   return (
     <PageCrud
       titre="Production"
-      sousTitre="Lait, œufs, laine et viande"
+      sousTitre="Les produits dépendent du type de l'élevage"
       icone={<BarChart3 size={26} />}
       url="/productions"
       nomElement="production"
       sources={{ elevages: '/elevages', animaux: '/animals' }}
-      nouveau={() => ({ type: 'lait', unite: 'L', date_production: aujourdhui() })}
+      nouveau={() => ({ date_production: aujourdhui() })}
+      aide="Choisissez d'abord l'élevage : la liste « Produit » propose seulement ses produits. L'unité (L, kg, pièces) est ajoutée automatiquement."
       recherche={(p, listes) =>
-        `${TYPES_PRODUCTION[p.type]?.[0] || ''} ${nomPar(listes.elevages, p.elevage_id)} ${animalPar(listes.animaux, p.animal_id)}`}
+        `${PRODUITS[p.type]?.label || p.type} ${nomPar(listes.elevages, p.elevage_id)} ${animalPar(listes.animaux, p.animal_id)}`}
       filtres={[
-        { cle: 'type', label: 'Tous les types', options: Object.entries(TYPES_PRODUCTION).map(([v, [l]]) => ({ v, l })) },
+        {
+          cle: 'type',
+          label: 'Tous les produits',
+          options: Object.entries(PRODUITS).map(([v, p]) => ({ v, l: p.label })),
+        },
         {
           cle: 'elevage_id',
           label: 'Tous les élevages',
@@ -40,8 +67,8 @@ export default function Productions() {
       ]}
       resume={(lignes) => [
         { label: 'Lait (30 j)', valeur: `${nombre(total30(lignes, 'lait'))} L`, couleur: 'bleu' },
-        { label: 'Œufs (30 j)', valeur: nombre(total30(lignes, 'oeufs')), couleur: 'orange' },
-        { label: 'Laine (30 j)', valeur: `${nombre(total30(lignes, 'laine'))} kg`, couleur: 'violet' },
+        { label: 'Œufs (30 j)', valeur: nombre(total30(lignes, 'oeufs')), couleur: 'violet' },
+        { label: 'Viande (30 j)', valeur: `${nombre(total30(lignes, 'viande'))} kg`, couleur: 'rouge' },
         { label: 'Enregistrements', valeur: lignes.length },
       ]}
       colonnes={[
@@ -49,33 +76,35 @@ export default function Productions() {
         { titre: 'Élevage', rendu: (p, listes) => nomPar(listes.elevages, p.elevage_id) },
         { titre: 'Animal', rendu: (p, listes) => (p.animal_id ? animalPar(listes.animaux, p.animal_id) : <em>Tout l'élevage</em>) },
         {
-          titre: 'Type',
+          titre: 'Produit',
           rendu: (p) => {
-            const [l, c] = TYPES_PRODUCTION[p.type] || ['—', 'gris']
-            return <Badge couleur={c}>{l}</Badge>
+            const produit = PRODUITS[p.type]
+            return produit ? <Badge couleur={produit.couleur}>{produit.label}</Badge> : p.type
           },
         },
         { titre: 'Quantité', rendu: (p) => <strong>{nombre(p.quantite)} {p.unite}</strong> },
       ]}
       champs={[
         {
-          nom: 'elevage_id', label: 'Élevage', type: 'select', requis: true, reinitialise: ['animal_id'],
-          options: (listes) => (listes.elevages || []).map((e) => ({ v: e.id, l: e.nom })),
+          nom: 'elevage_id', label: 'Élevage', type: 'select', requis: true,
+          reinitialise: ['animal_id', 'type'], // on change d'élevage -> on rechoisit
+          options: (listes) =>
+            (listes.elevages || []).map((e) => ({ v: e.id, l: `${e.nom} (${TYPES_ELEVAGE[e.type] || e.type})` })),
         },
         {
           nom: 'animal_id', label: 'Animal (facultatif)', type: 'select', vide: '— Tout l\'élevage —',
           options: (listes, form) =>
             (listes.animaux || [])
-              .filter((a) => !form.elevage_id || String(a.elevage_id) === String(form.elevage_id))
+              .filter((a) => String(a.elevage_id) === String(form.elevage_id))
               .map((a) => ({ v: a.id, l: libelleAnimal(a) })),
         },
         {
-          nom: 'type', label: 'Type', type: 'select', requis: true,
-          options: Object.entries(TYPES_PRODUCTION).map(([v, [l]]) => ({ v, l })),
+          nom: 'type', label: 'Produit', type: 'select', requis: true,
+          vide: '— Choisir (après l\'élevage) —',
+          options: optionsProduits,
         },
         { nom: 'date_production', label: 'Date', type: 'date', requis: true },
         { nom: 'quantite', label: 'Quantité', type: 'number', step: '0.01', min: 0, requis: true },
-        { nom: 'unite', label: 'Unité', type: 'select', requis: true, options: UNITES.map((u) => ({ v: u, l: u })) },
       ]}
     />
   )

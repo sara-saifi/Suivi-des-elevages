@@ -207,7 +207,7 @@ export default function Dashboard() {
         <img src={ferme} alt="" className="tdb-entete-photo" aria-hidden="true" />
         <div className="tdb-entete-texte">
           <h1>Tableau de bord</h1>
-          <p>Bienvenue, {prenom} ! 👋</p>
+          <p>Bienvenue, {prenom} ! </p>
         </div>
       </header>
 

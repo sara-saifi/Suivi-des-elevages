@@ -6,6 +6,7 @@ use App\Models\Animal;
 use App\Models\Elevage;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class AnimalController extends Controller
 {
@@ -36,10 +37,14 @@ class AnimalController extends Controller
         $donnees = $request->validate($this->reglesAnimal());
         $elevage = $this->controlerElevage($request, $donnees['elevage_id']);
 
-        // Le type de l'animal = le type de son élevage
-        $donnees['espece'] = $elevage->type;
+        $donnees['espece'] = $elevage->type;                 // type = type de l'élevage
         $donnees['etat_sante'] = $donnees['etat_sante'] ?? 'sain';
         $donnees['statut'] = $donnees['statut'] ?? 'actif';
+
+        // Un animal actif prend une place dans l'élevage
+        if ($donnees['statut'] === 'actif') {
+            $this->verifierCapacite($elevage);
+        }
 
         $animal = Animal::create($donnees);
 
@@ -61,10 +66,18 @@ class AnimalController extends Controller
 
         $donnees = $request->validate($this->reglesAnimal($animal));
 
-        // Changement d'élevage -> le type suit le nouvel élevage
-        if (isset($donnees['elevage_id'])) {
-            $elevage = $this->controlerElevage($request, $donnees['elevage_id']);
-            $donnees['espece'] = $elevage->type;
+        // Élevage final de l'animal (nouveau ou actuel)
+        $elevage = isset($donnees['elevage_id'])
+            ? $this->controlerElevage($request, $donnees['elevage_id'])
+            : $animal->elevage;
+        $donnees['espece'] = $elevage->type;
+
+        // Statut final de l'animal
+        $statut = $donnees['statut'] ?? $animal->statut;
+
+        // S'il reste (ou devient) actif, il doit y avoir de la place
+        if ($statut === 'actif') {
+            $this->verifierCapacite($elevage, $animal);
         }
 
         $animal->update($donnees);
@@ -81,7 +94,28 @@ class AnimalController extends Controller
         return response()->json(['message' => 'Animal supprimé.']);
     }
 
-    /* ---------- Validation (pas de "nom", pas d'"espece") ---------- */
+    /* ---------- Capacité de l'élevage ---------- */
+    private function verifierCapacite(Elevage $elevage, ?Animal $animal = null): void
+    {
+        // Pas de capacité indiquée = pas de limite
+        if (! $elevage->capacite) {
+            return;
+        }
+
+        // Animaux actifs déjà dans l'élevage (sans compter l'animal qu'on modifie)
+        $occupes = Animal::where('elevage_id', $elevage->id)
+            ->where('statut', 'actif')
+            ->when($animal, fn ($q) => $q->where('id', '!=', $animal->id))
+            ->count();
+
+        if ($occupes >= $elevage->capacite) {
+            throw ValidationException::withMessages([
+                'elevage_id' => "L'élevage « {$elevage->nom} » est plein ({$occupes} / {$elevage->capacite} animaux).",
+            ]);
+        }
+    }
+
+    /* ---------- Validation ---------- */
     private function reglesAnimal(?Animal $animal = null): array
     {
         $obligatoire = $animal ? 'sometimes' : 'required';

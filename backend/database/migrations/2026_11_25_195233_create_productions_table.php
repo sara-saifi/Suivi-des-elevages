@@ -11,12 +11,14 @@ return new class extends Migration
         Schema::create('productions', function (Blueprint $table) {
             $table->id();
             $table->foreignId('elevage_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('animal_id')->nullable()->constrained()->nullOnDelete();
-            $table->enum('type', ['lait', 'oeufs', 'laine', 'viande', 'autre']);
+            $table->foreignId('animal_id')->nullable()->constrained('animals')->nullOnDelete();
+            // Produit : lait, lait_fermente, beurre, fromage, viande, laine, oeufs
+            // (la liste autorisée dépend du type de l'élevage)
+            $table->string('type', 30);
             $table->decimal('quantite', 10, 2);
-            $table->string('unite');
+            // Unité ajoutée automatiquement : L, kg ou pièces
+            $table->string('unite', 20);
             $table->date('date_production');
-            $table->text('observations')->nullable();
             $table->timestamps();
         });
     }
