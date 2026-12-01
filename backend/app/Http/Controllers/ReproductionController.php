@@ -32,7 +32,7 @@ class ReproductionController extends Controller
     public function index(Request $request)
     {
         return Reproduction::visiblesPar($request->user())
-            ->with(['animal:id,numero_identification,nom,espece', 'male:id,numero_identification,nom'])
+            ->with(['animal:id,numero_identification,espece,espece', 'male:id,numero_identification,espece'])
             ->when($request->filled('animal_id'), fn ($q) => $q->where('animal_id', $request->animal_id))
             ->when($request->filled('statut'), fn ($q) => $q->where('statut', $request->statut))
             ->latest('date_saillie')
@@ -52,7 +52,7 @@ class ReproductionController extends Controller
 
         $reproduction = Reproduction::create($data);
 
-        return response()->json($reproduction->load(['animal:id,numero_identification,nom', 'male:id,numero_identification,nom']), 201);
+        return response()->json($reproduction->load(['animal:id,numero_identification,espece', 'male:id,numero_identification,espece']), 201);
     }
 
     /** GET /api/reproductions/{id} */
@@ -60,7 +60,7 @@ class ReproductionController extends Controller
     {
         $this->animalAutorise($request, $reproduction->animal_id);
 
-        return $reproduction->load(['animal:id,numero_identification,nom,espece', 'male:id,numero_identification,nom']);
+        return $reproduction->load(['animal:id,numero_identification,espece,espece', 'male:id,numero_identification,espece']);
     }
 
     /** PUT /api/reproductions/{id} */
@@ -79,7 +79,7 @@ class ReproductionController extends Controller
 
         $reproduction->update($data);
 
-        return $reproduction->load(['animal:id,numero_identification,nom', 'male:id,numero_identification,nom']);
+        return $reproduction->load(['animal:id,numero_identification,espece', 'male:id,numero_identification,espece']);
     }
 
     /** DELETE /api/reproductions/{id} */

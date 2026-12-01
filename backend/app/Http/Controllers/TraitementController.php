@@ -29,7 +29,7 @@ class TraitementController extends Controller
     public function index(Request $request)
     {
         return Traitement::visiblesPar($request->user())
-            ->with('animal:id,numero_identification,nom,elevage_id')
+            ->with('animal:id,numero_identification,espece,elevage_id')
             ->when($request->filled('animal_id'), fn ($q) => $q->where('animal_id', $request->animal_id))
             ->when($request->filled('type'), fn ($q) => $q->where('type', $request->type))
             ->when($request->boolean('a_venir'), fn ($q) => $q->whereDate('prochaine_date', '>=', today()))
@@ -45,7 +45,7 @@ class TraitementController extends Controller
 
         $traitement = Traitement::create($data);
 
-        return response()->json($traitement->load('animal:id,numero_identification,nom'), 201);
+        return response()->json($traitement->load('animal:id,numero_identification,espece'), 201);
     }
 
     /** GET /api/traitements/{id} */
@@ -53,7 +53,7 @@ class TraitementController extends Controller
     {
         $this->animalAutorise($request, $traitement->animal_id);
 
-        return $traitement->load('animal:id,numero_identification,nom');
+        return $traitement->load('animal:id,numero_identification,espece');
     }
 
     /** PUT /api/traitements/{id} */
@@ -68,7 +68,7 @@ class TraitementController extends Controller
 
         $traitement->update($data);
 
-        return $traitement->load('animal:id,numero_identification,nom');
+        return $traitement->load('animal:id,numero_identification,espece');
     }
 
     /** DELETE /api/traitements/{id} */

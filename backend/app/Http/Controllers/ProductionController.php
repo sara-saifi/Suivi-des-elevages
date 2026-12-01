@@ -27,7 +27,7 @@ class ProductionController extends Controller
     public function index(Request $request)
     {
         return Production::visiblesPar($request->user())
-            ->with(['elevage:id,nom', 'animal:id,numero_identification,nom'])
+            ->with(['elevage:id,nom', 'animal:id,numero_identification,espece'])
             ->when($request->filled('elevage_id'), fn ($q) => $q->where('elevage_id', $request->elevage_id))
             ->when($request->filled('animal_id'), fn ($q) => $q->where('animal_id', $request->animal_id))
             ->when($request->filled('type'), fn ($q) => $q->where('type', $request->type))
@@ -46,7 +46,7 @@ class ProductionController extends Controller
 
         $production = Production::create($data);
 
-        return response()->json($production->load(['elevage:id,nom', 'animal:id,numero_identification,nom']), 201);
+        return response()->json($production->load(['elevage:id,nom', 'animal:id,numero_identification,espece']), 201);
     }
 
     /** GET /api/productions/{id} */
@@ -54,7 +54,7 @@ class ProductionController extends Controller
     {
         $this->elevageAutorise($request, $production->elevage_id);
 
-        return $production->load(['elevage:id,nom', 'animal:id,numero_identification,nom']);
+        return $production->load(['elevage:id,nom', 'animal:id,numero_identification,espece']);
     }
 
     /** PUT /api/productions/{id} */
@@ -71,7 +71,7 @@ class ProductionController extends Controller
 
         $production->update($data);
 
-        return $production->load(['elevage:id,nom', 'animal:id,numero_identification,nom']);
+        return $production->load(['elevage:id,nom', 'animal:id,numero_identification,espece']);
     }
 
     /** DELETE /api/productions/{id} */

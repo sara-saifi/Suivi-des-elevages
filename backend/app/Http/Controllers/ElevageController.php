@@ -2,71 +2,101 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Animal;
 use App\Models\Elevage;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 class ElevageController extends Controller
 {
-    // Règles de validation (ajout et modification)
-    private function regles(Request $request): array
-    {
-        $req = $this->obligatoire($request);
+    // Chaque élevage est spécialisé dans un type d'animal
+    public const TYPES = ['bovin', 'ovin', 'caprin', 'avicole'];
 
-        return [
-            'nom' => [$req, 'string', 'max:255'],
-            'type' => [$req, Rule::in(Elevage::TYPES)],
-            'localisation' => ['nullable', 'string', 'max:255'],
-            'capacite' => ['nullable', 'integer', 'min:1'],
-            'description' => ['nullable', 'string', 'max:2000'],
-        ];
-    }
-
-    /** GET /api/elevages?type=&search= */
+    // GET /api/elevages
     public function index(Request $request)
     {
-        return Elevage::visiblesPar($request->user())
-            ->with('user:id,name')
-            ->withCount('animals')
-            ->when($request->filled('type'), fn ($q) => $q->where('type', $request->type))
-            ->when($request->filled('search'), fn ($q) => $q->where('nom', 'like', '%'.$request->search.'%'))
-            ->latest()
-            ->paginate($this->parPage($request));
+        $user = $request->user();
+        $query = Elevage::query()->latest('id');
+
+        // Un éleveur voit seulement SES élevages ; l'admin voit tout
+        if (! $user->isAdmin()) {
+            $query->where('user_id', $user->id);
+        }
+        if ($request->filled('type')) {
+            $query->where('type', $request->input('type'));
+        }
+
+        $parPage = min(max((int) $request->input('per_page', 15), 1), 100);
+
+        return response()->json($query->paginate($parPage));
     }
 
-    /** POST /api/elevages */
+    // POST /api/elevages
     public function store(Request $request)
     {
-        $data = $request->validate($this->regles($request));
-        $elevage = $request->user()->elevages()->create($data);
+        $donnees = $request->validate($this->reglesElevage());
+
+        $elevage = new Elevage($donnees);
+        $elevage->user_id = $request->user()->id;
+        $elevage->save();
 
         return response()->json($elevage, 201);
     }
 
-    /** GET /api/elevages/{id} */
+    // GET /api/elevages/{elevage}
     public function show(Request $request, Elevage $elevage)
     {
-        $this->autoriser($request, $elevage->user_id);
+        $this->controlerElevage($request, $elevage);
 
-        return $elevage->load('user:id,name')->loadCount('animals');
+        return response()->json($elevage);
     }
 
-    /** PUT /api/elevages/{id} */
+    // PUT /api/elevages/{elevage}
     public function update(Request $request, Elevage $elevage)
     {
-        $this->autoriser($request, $elevage->user_id);
-        $data = $request->validate($this->regles($request));
-        $elevage->update($data);
+        $this->controlerElevage($request, $elevage);
 
-        return $elevage;
+        $donnees = $request->validate($this->reglesElevage(true));
+        $elevage->update($donnees);
+
+        // Si le type change, tous ses animaux changent de type aussi
+        if ($elevage->wasChanged('type')) {
+            Animal::where('elevage_id', $elevage->id)->update(['espece' => $elevage->type]);
+        }
+
+        return response()->json($elevage);
     }
 
-    /** DELETE /api/elevages/{id} */
+    // DELETE /api/elevages/{elevage}
     public function destroy(Request $request, Elevage $elevage)
     {
-        $this->autoriser($request, $elevage->user_id);
+        $this->controlerElevage($request, $elevage);
         $elevage->delete();
 
         return response()->json(['message' => 'Élevage supprimé.']);
+    }
+
+    /* ---------- Validation ---------- */
+    private function reglesElevage(bool $modification = false): array
+    {
+        $obligatoire = $modification ? 'sometimes' : 'required';
+
+        return [
+            'nom' => [$obligatoire, 'string', 'max:150'],
+            'type' => [$obligatoire, Rule::in(self::TYPES)],
+            'localisation' => ['nullable', 'string', 'max:150'],
+            'capacite' => ['nullable', 'integer', 'min:0'],
+            'description' => ['nullable', 'string', 'max:1000'],
+        ];
+    }
+
+    /* ---------- Sécurité ---------- */
+    private function controlerElevage(Request $request, Elevage $elevage): void
+    {
+        $user = $request->user();
+
+        if (! $user->isAdmin() && $elevage->user_id !== $user->id) {
+            abort(403, 'Cet élevage ne vous appartient pas.');
+        }
     }
 }

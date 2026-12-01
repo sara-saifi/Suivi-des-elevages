@@ -28,7 +28,7 @@ class AlimentationController extends Controller
     public function index(Request $request)
     {
         return Alimentation::visiblesPar($request->user())
-            ->with(['elevage:id,nom', 'animal:id,numero_identification,nom'])
+            ->with(['elevage:id,nom', 'animal:id,numero_identification,espece'])
             ->when($request->filled('elevage_id'), fn ($q) => $q->where('elevage_id', $request->elevage_id))
             ->when($request->filled('animal_id'), fn ($q) => $q->where('animal_id', $request->animal_id))
             ->when($request->filled('date_debut'), fn ($q) => $q->whereDate('date_alimentation', '>=', $request->date_debut))
@@ -46,7 +46,7 @@ class AlimentationController extends Controller
 
         $alimentation = Alimentation::create($data);
 
-        return response()->json($alimentation->load(['elevage:id,nom', 'animal:id,numero_identification,nom']), 201);
+        return response()->json($alimentation->load(['elevage:id,nom', 'animal:id,numero_identification,espece']), 201);
     }
 
     /** GET /api/alimentations/{id} */
@@ -54,7 +54,7 @@ class AlimentationController extends Controller
     {
         $this->elevageAutorise($request, $alimentation->elevage_id);
 
-        return $alimentation->load(['elevage:id,nom', 'animal:id,numero_identification,nom']);
+        return $alimentation->load(['elevage:id,nom', 'animal:id,numero_identification,espece']);
     }
 
     /** PUT /api/alimentations/{id} */
@@ -71,7 +71,7 @@ class AlimentationController extends Controller
 
         $alimentation->update($data);
 
-        return $alimentation->load(['elevage:id,nom', 'animal:id,numero_identification,nom']);
+        return $alimentation->load(['elevage:id,nom', 'animal:id,numero_identification,espece']);
     }
 
     /** DELETE /api/alimentations/{id} */
