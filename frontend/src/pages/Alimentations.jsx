@@ -3,7 +3,7 @@ import PageCrud, {
   nomPar, animalPar, libelleAnimal, formatDate, nombre, aujourdhui, dansLesDerniersJours,
 } from '../components/PageCrud'
 
-const ALIMENTS = ['Foin', 'Paille', 'Orge', 'Maïs', 'Luzerne', 'Son de blé', 'Ensilage', 'Concentré', 'Pierre à lécher']
+
 const UNITES = ['kg', 't', 'botte', 'sac', 'L']
 
 // Quantité convertie en kg (pour les totaux)
@@ -62,7 +62,7 @@ export default function Alimentations() {
               .filter((a) => !form.elevage_id || String(a.elevage_id) === String(form.elevage_id))
               .map((a) => ({ v: a.id, l: libelleAnimal(a) })),
         },
-        { nom: 'aliment', label: 'Aliment', requis: true, suggestions: ALIMENTS, placeholder: 'Foin, orge…' },
+                { nom: 'aliment', label: 'Aliment', requis: true, placeholder: 'Écrivez l\'aliment (ex : foin, orge, maïs…)' },
         { nom: 'date_alimentation', label: 'Date', type: 'date', requis: true },
         { nom: 'quantite', label: 'Quantité', type: 'number', step: '0.01', min: 0, requis: true },
         { nom: 'unite', label: 'Unité', type: 'select', requis: true, options: UNITES.map((u) => ({ v: u, l: u })) },

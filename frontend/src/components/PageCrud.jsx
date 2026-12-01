@@ -218,8 +218,8 @@ export default function PageCrud({
         ...m,
         envoi: false,
         erreurs: err.response?.data?.errors || {},
-        message: err.response?.status === 422
-          ? 'Certains champs sont incorrects.'
+                message: err.response?.status === 422
+          ? `Certains champs sont incorrects : ${Object.values(err.response?.data?.errors || {}).flat().join(' ')}`
           : err.response?.data?.message || 'Erreur lors de l\'enregistrement.',
       }))
     }

@@ -18,12 +18,7 @@ export const STATUTS = {
   vendu: ['Vendu', 'bleu'],
   mort: ['Mort', 'gris'],
 }
-const RACES = [
-  'Holstein', 'Montbéliarde', 'Oulmès-Zaër',
-  'Sardi', 'Timahdite', 'Béni Guil',
-  'Alpine', 'Saanen', 'Draa',
-  'Beldi', 'Leghorn',
-]
+
 
 // Âge à partir de la date de naissance
 function age(s) {
@@ -120,7 +115,7 @@ export default function Animaux() {
           options: (listes) => (listes.elevages || []).map((e) => ({ v: e.id, l: libelleElevage(e) })),
         },
         { nom: 'numero_identification', label: 'Code de l\'animal', requis: true, placeholder: 'Ex : MA-BOV-020' },
-        { nom: 'race', label: 'Race', suggestions: RACES, placeholder: 'Ex : Holstein, Sardi…' },
+                { nom: 'race', label: 'Race', placeholder: 'Écrivez la race (ex : Holstein, Sardi…)' },
         {
           nom: 'sexe', label: 'Sexe', type: 'select', requis: true,
           options: [{ v: 'femelle', l: 'Femelle' }, { v: 'male', l: 'Mâle' }],

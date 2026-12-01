@@ -2,10 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip,
-  PieChart, Pie, Cell,
 } from 'recharts'
 import {
-  Syringe, Package, Milk, Activity, LayoutGrid, Clock, CalendarDays,
+  Syringe, Package, Milk, Activity, Clock, CalendarDays,
   ArrowRight, PlusCircle, TrendingUp, TrendingDown, Baby, Leaf,
 } from 'lucide-react'
 import api from '../api/axios'
@@ -45,8 +44,8 @@ function quandFutur(d) {
   return `Le ${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}`
 }
 
-const nomAnimal = (a) => a?.nom || a?.numero_identification || 'animal'
-const premiereMaj = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : 'Autre')
+// L'animal est identifié par son code
+const codeAnimal = (a) => a?.numero_identification || 'animal'
 
 const TYPES_TRAITEMENT = {
   vaccination: 'Vaccination',
@@ -54,8 +53,6 @@ const TYPES_TRAITEMENT = {
   vermifuge: 'Vermifuge',
   autre: 'Traitement',
 }
-
-const COULEURS = ['#2e9e3a', '#f5c02c', '#4d9df0', '#8e5bd6', '#f07a4d', '#3cc4b4']
 
 /* ================= Icône vache pleine ================= */
 function IconeVache({ taille = 30 }) {
@@ -148,25 +145,15 @@ export default function Dashboard() {
     })
     const evolution = litresAvant > 0 ? Math.round(((litres30 - litresAvant) / litresAvant) * 100) : null
 
-    // Répartition par espèce
-    const groupes = {}
-    actifs.forEach((a) => {
-      const e = premiereMaj(a.espece)
-      groupes[e] = (groupes[e] || 0) + 1
-    })
-    const repartition = Object.entries(groupes)
-      .map(([nom, valeur]) => ({ nom, valeur }))
-      .sort((a, b) => b.valeur - a.valeur)
-
     // Activités récentes
     const activites = [
       ...animaux.map((a) => ({
         cle: `a${a.id}`, type: 'animal', date: a.created_at,
-        texte: `Ajout d'un nouvel animal (${nomAnimal(a)})`,
+        texte: `Ajout d'un nouvel animal (${codeAnimal(a)})`,
       })),
       ...traitements.map((t) => ({
         cle: `t${t.id}`, type: 'traitement', date: t.created_at,
-        texte: `${TYPES_TRAITEMENT[t.type] || 'Traitement'} : ${t.produit} (${nomAnimal(t.animal)})`,
+        texte: `${TYPES_TRAITEMENT[t.type] || 'Traitement'} : ${t.produit} (${codeAnimal(t.animal)})`,
       })),
       ...alimentations.map((a) => ({
         cle: `al${a.id}`, type: 'aliment', date: a.created_at,
@@ -185,13 +172,13 @@ export default function Dashboard() {
     const rappels = [
       ...traitAVenir.map((t) => ({
         cle: `rt${t.id}`, type: 'traitement', date: versDate(t.prochaine_date),
-        texte: `${TYPES_TRAITEMENT[t.type] || 'Traitement'} – ${nomAnimal(t.animal)}`,
+        texte: `${TYPES_TRAITEMENT[t.type] || 'Traitement'} – ${codeAnimal(t.animal)}`,
       })),
       ...reproductions
         .filter((r) => ['en_attente', 'gestante'].includes(r.statut))
         .map((r) => ({
           cle: `rr${r.id}`, type: 'mise_bas', date: versDate(r.date_mise_bas_prevue),
-          texte: `Mise bas prévue – ${nomAnimal(r.animal)}`,
+          texte: `Mise bas prévue – ${codeAnimal(r.animal)}`,
         }))
         .filter((r) => r.date && r.date >= auj),
     ]
@@ -206,7 +193,6 @@ export default function Dashboard() {
       litres30: Math.round(litres30),
       evolution,
       serie,
-      repartition,
       activites,
       rappels,
     }
@@ -221,7 +207,7 @@ export default function Dashboard() {
         <img src={ferme} alt="" className="tdb-entete-photo" aria-hidden="true" />
         <div className="tdb-entete-texte">
           <h1>Tableau de bord</h1>
-          <p>Bienvenue, {prenom} ! </p>
+          <p>Bienvenue, {prenom} ! 👋</p>
         </div>
       </header>
 
@@ -279,68 +265,32 @@ export default function Dashboard() {
             </article>
           </section>
 
-          {/* ===== Graphiques ===== */}
-          <section className="tdb-grille">
-            <article className="tdb-bloc">
-              <h2><Activity size={20} /> Production de lait (30 derniers jours)</h2>
-              <div className="tdb-graphe">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={stats.serie} margin={{ top: 10, right: 12, left: -14, bottom: 0 }}>
-                    <defs>
-                      <linearGradient id="degrade-lait" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#2e9e3a" stopOpacity={0.35} />
-                        <stop offset="100%" stopColor="#2e9e3a" stopOpacity={0.02} />
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid stroke="#edf1ed" vertical={false} />
-                    <XAxis dataKey="jour" interval={4} tick={{ fontSize: 12, fill: '#5b6b61' }}
-                      tickLine={false} axisLine={{ stroke: '#dfe5df' }} />
-                    <YAxis tick={{ fontSize: 12, fill: '#5b6b61' }} tickLine={false} axisLine={false} />
-                    <Tooltip formatter={(v) => [`${v} L`, 'Lait']}
-                      contentStyle={{ borderRadius: 12, border: '1px solid #dfe5df' }} />
-                    <Area type="monotone" dataKey="litres" stroke="#2e9e3a" strokeWidth={2.5}
-                      fill="url(#degrade-lait)"
-                      dot={{ r: 3, fill: '#fff', stroke: '#2e9e3a', strokeWidth: 2 }}
-                      activeDot={{ r: 5 }} />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </div>
-            </article>
-
-            <article className="tdb-bloc">
-              <h2><LayoutGrid size={20} /> Répartition des animaux</h2>
-              {stats.repartition.length === 0 ? (
-                <p className="tdb-vide">Aucun animal pour le moment.</p>
-              ) : (
-                <div className="tdb-anneau">
-                  <div className="tdb-anneau-graphe">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Pie data={stats.repartition} dataKey="valeur" nameKey="nom"
-                          innerRadius="62%" outerRadius="92%" paddingAngle={2} stroke="none">
-                          {stats.repartition.map((r, i) => (
-                            <Cell key={r.nom} fill={COULEURS[i % COULEURS.length]} />
-                          ))}
-                        </Pie>
-                      </PieChart>
-                    </ResponsiveContainer>
-                    <div className="tdb-anneau-centre">
-                      <strong>{stats.totalAnimaux}</strong>
-                      <span>Animaux</span>
-                    </div>
-                  </div>
-                  <ul className="tdb-legende">
-                    {stats.repartition.map((r, i) => (
-                      <li key={r.nom}>
-                        <span className="pastille" style={{ background: COULEURS[i % COULEURS.length] }} />
-                        {r.nom} : <b>{r.valeur}</b>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </article>
-          </section>
+          {/* ===== Courbe du lait (toute la largeur) ===== */}
+          <article className="tdb-bloc">
+            <h2><Activity size={20} /> Production de lait (30 derniers jours)</h2>
+            <div className="tdb-graphe">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={stats.serie} margin={{ top: 10, right: 12, left: -14, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="degrade-lait" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#2e9e3a" stopOpacity={0.35} />
+                      <stop offset="100%" stopColor="#2e9e3a" stopOpacity={0.02} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid stroke="#edf1ed" vertical={false} />
+                  <XAxis dataKey="jour" interval={4} tick={{ fontSize: 12, fill: '#5b6b61' }}
+                    tickLine={false} axisLine={{ stroke: '#dfe5df' }} />
+                  <YAxis tick={{ fontSize: 12, fill: '#5b6b61' }} tickLine={false} axisLine={false} />
+                  <Tooltip formatter={(v) => [`${v} L`, 'Lait']}
+                    contentStyle={{ borderRadius: 12, border: '1px solid #dfe5df' }} />
+                  <Area type="monotone" dataKey="litres" stroke="#2e9e3a" strokeWidth={2.5}
+                    fill="url(#degrade-lait)"
+                    dot={{ r: 3, fill: '#fff', stroke: '#2e9e3a', strokeWidth: 2 }}
+                    activeDot={{ r: 5 }} />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          </article>
 
           {/* ===== Activités + rappels ===== */}
           <section className="tdb-grille">
